@@ -8,9 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/supabase/session";
 import { LEAD_COLUMNS, type LeadRow } from "./leads-table";
 import { Card, greeting } from "./ui";
+import { LOCALE, TZ } from "@/lib/region";
 
-const TZ = "America/Edmonton";
-const when = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("en-CA", { timeZone: TZ, ...o });
+const when = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString(LOCALE, { timeZone: TZ, ...o });
 const nice = (s: string | null | undefined) => (s ? s.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase()) : "");
 
 // Same colour meaning as the sidebar badges: amber needs you, blue is waiting or scheduled.
@@ -116,7 +116,7 @@ export default async function Dashboard() {
       <header>
         <h1 className="font-serif text-3xl">{greeting(me?.display_name ?? "there")}</h1>
         <p className="mt-0.5 text-sm text-muted">
-          {new Date().toLocaleDateString("en-CA", { timeZone: TZ, weekday: "long", year: "numeric", month: "long", day: "numeric" })}
+          {new Date().toLocaleDateString(LOCALE, { timeZone: TZ, weekday: "long", year: "numeric", month: "long", day: "numeric" })}
         </p>
       </header>
 

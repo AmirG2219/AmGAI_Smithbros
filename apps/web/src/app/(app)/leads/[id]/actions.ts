@@ -9,10 +9,10 @@ import { emailEnabled } from "@/lib/email/resend";
 import { calendarLinks, icsFile } from "@/lib/email/calendar";
 import { consultationConfirmationEmail } from "@/lib/email/templates";
 import { sendEstimateForProject } from "@/lib/leads/estimate-send";
+import { getCompany } from "@/lib/company";
+import { TZ } from "@/lib/region";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { zonedToUtc } from "@/lib/timezone";
-
-const TZ = "America/Edmonton";
 
 export async function scheduleConsultation(projectId: string, formData: FormData) {
   const me = await requireAdmin();
@@ -73,13 +73,15 @@ export async function scheduleConsultation(projectId: string, formData: FormData
   let notice = "booked";
   const contact = Array.isArray(project.contacts) ? project.contacts[0] : project.contacts;
   const address = [project.site_address_line1, project.site_city, project.site_region, project.site_postal_code].filter(Boolean).join(", ") || null;
+  const co = await getCompany(db);
   const invite = {
     uid: appt.data.id as string,
     start,
     end,
-    title: "Consultation with Smith Bros Floors",
-    description: "Free flooring consultation. To change the time, reply to the confirmation email.",
+    title: `Consultation with ${co.name}`,
+    description: "Free consultation. To change the time, reply to the confirmation email.",
     location: address,
+    organizer: co.name,
   };
   const notify = formData.get("notify") === "on";
   if (!notify) {
@@ -94,7 +96,7 @@ export async function scheduleConsultation(projectId: string, formData: FormData
       contactId: project.contact_id,
       projectId,
       to: contact.email,
-      mail: consultationConfirmationEmail({
+      mail: consultationConfirmationEmail(co, {
         firstName: contact.first_name,
         startAt: start,
         endAt: end,

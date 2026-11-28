@@ -1,3 +1,5 @@
+import { LOCALE, TZ } from "@/lib/region";
+
 export type Status = "draft" | "generated" | "sent" | "returned" | "verified" | "superseded" | "cancelled";
 
 export const STATUS: Record<string, { label: string; tone: string }> = {
@@ -22,8 +24,8 @@ export const TABS = [
 
 export const fmtDate = (iso: string | null | undefined, long = false) =>
   iso
-    ? new Date(iso).toLocaleDateString("en-CA", {
-        timeZone: "America/Edmonton",
+    ? new Date(iso).toLocaleDateString(LOCALE, {
+        timeZone: TZ,
         month: "short",
         day: "numeric",
         year: "numeric",

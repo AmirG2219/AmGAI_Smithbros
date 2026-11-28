@@ -3,8 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type Lesson = { ai: string; final: string; sentAt: string };
 
 export type Learning = {
-  lessons: Lesson[]; // drafts the owner changed before sending: the assistant's wording and what he actually sent
-  ownerWritten: string[]; // replies he wrote entirely himself
+  lessons: Lesson[]; // drafts the owner changed before sending: the assistant's wording and what they actually sent
+  ownerWritten: string[]; // replies the owner wrote entirely by hand
   stats: { sent: number; edited: number };
 };
 

@@ -6,6 +6,7 @@ import { emailEnabled } from "@/lib/email/resend";
 import { loadLeadForEmail } from "@/lib/leads/email-context";
 import { draftEnabled, templateFor, type TemplateKind } from "@/lib/leads/email-draft";
 import { newSendKey } from "@/lib/leads/send-key";
+import { getCompany } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { Card, PageHeader } from "../../../ui";
 import { draftEmailAction, sendEmailAction } from "./actions";
@@ -39,7 +40,7 @@ export default async function ComposeEmail({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const lead = await loadLeadForEmail(await createClient(), id);
+  const [lead, company] = await Promise.all([loadLeadForEmail(await createClient(), id), getCompany()]);
   if (!lead) notFound();
 
   const kind = (templates.some((t) => t.key === sp.t) ? sp.t : "blank") as TemplateKind;
@@ -122,7 +123,7 @@ export default async function ComposeEmail({
             <div>
               <label className={label} htmlFor="body">Message</label>
               <textarea id="body" name="body" rows={11} defaultValue={body} required className={input} />
-              <p className="mt-1 text-xs text-muted">Your name and &ldquo;Smith Bros Floors&rdquo; are added at the end automatically.</p>
+              <p className="mt-1 text-xs text-muted">Your name and &ldquo;{company.name}&rdquo; are added at the end automatically.</p>
             </div>
             {!emailEnabled() && (
               <p className="text-xs text-bronze">Email sending is off in this environment, so sending won&apos;t go out yet.</p>

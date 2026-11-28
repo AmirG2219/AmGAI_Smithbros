@@ -1,4 +1,4 @@
-// Converts a wall-clock time in an IANA time zone (e.g. 2026-10-20 14:00 in America/Edmonton) to a UTC Date.
+// Converts a wall-clock time in an IANA time zone (e.g. 2026-10-20 14:00 in America/Toronto) to a UTC Date.
 function offsetMs(ts: number, tz: string) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {

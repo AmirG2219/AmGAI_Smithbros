@@ -1,20 +1,20 @@
 /*!
- * Smith Bros Floors - "Get Your Free Estimate" widget
+ * "Get Your Free Estimate" widget
  *
  * Add this ONE line to the website (header or footer):
  *   <script src="https://YOUR-APP-DOMAIN/embed.js" defer></script>
  *
  * Then make any button or link open the form, in any ONE of these ways:
- *   - give it the class  smithbros-open
- *   - or set its link to  #smithbros-estimate
- *   - or add the attribute  data-smithbros-open
- * To show the form inside the page instead of a pop-up, also add  <div id="smithbros-estimate-form"></div>
+ *   - give it the class  estimate-open
+ *   - or set its link to  #get-estimate
+ *   - or add the attribute  data-estimate-open
+ * To show the form inside the page instead of a pop-up, also add  <div id="estimate-form"></div>
  *
  * It draws itself inside a Shadow DOM, so the site's CSS cannot change it and it cannot change the site.
  */
 (function () {
   "use strict";
-  if (window.SmithBros) return; // already loaded
+  if (window.EstimateWidget) return; // already loaded
 
   var script = document.currentScript;
   if (!script) {
@@ -198,7 +198,7 @@
         }).join("") + "</div></div>" +
         '<div class="blk"><label class="lbl" for="sb-notes">Anything else? <small>(optional)</small></label><div class="field"><textarea id="sb-notes" data-in="notes" placeholder="Address, timeline, concerns, or anything else...">' + esc(v.notes) + "</textarea></div></div>" +
         '<div class="hp" aria-hidden="true"><input data-in="website" tabindex="-1" autocomplete="off" value=""></div>' +
-        '<p class="priv">Your information is private. Smith Bros. never shares or sells customer data.</p>' +
+        '<p class="priv">Your information is private. We never share or sell customer data.</p>' +
         (S.sendError ? '<p class="msg" role="alert" style="text-align:center;margin-bottom:12px">' + esc(S.sendError) + "</p>" : "");
     }
     return h;
@@ -292,7 +292,7 @@
         S.estimate = est && typeof est.min === "number" && typeof est.max === "number" ? est : null;
         S.bookingUrl = typeof res.body.booking_url === "string" && /^https:\/\//.test(res.body.booking_url) ? res.body.booking_url : null;
         S.done = true; S.sending = false;
-        window.dispatchEvent(new CustomEvent("smithbros:submitted"));
+        window.dispatchEvent(new CustomEvent("estimate:submitted"));
         refreshAll(false);
       })
       .catch(function (ex) {
@@ -429,7 +429,7 @@
       if (S.done) S = fresh();
       lastFocus = document.activeElement;
       var host = document.createElement("div");
-      host.setAttribute("data-smithbros", "modal");
+      host.setAttribute("data-estimate-widget", "modal");
       document.body.appendChild(host);
       popup = createUI(host, true);
       popup.modal = true;
@@ -452,17 +452,17 @@
       if (S.done) S = fresh();
     },
   };
-  window.SmithBros = { open: api.open, close: api.close };
+  window.EstimateWidget = { open: api.open, close: api.close };
 
   // Any element with the class, attribute or link below opens the form.
   document.addEventListener("click", function (ev) {
-    var t = ev.target.closest && ev.target.closest('.smithbros-open, [data-smithbros-open], a[href="#smithbros-estimate"]');
+    var t = ev.target.closest && ev.target.closest('.estimate-open, [data-estimate-open], a[href="#get-estimate"]');
     if (t) { ev.preventDefault(); api.open(); }
   });
 
   // Optional: draw the form inside the page instead of as a pop-up.
   function mountInline() {
-    var host = document.getElementById("smithbros-estimate-form");
+    var host = document.getElementById("estimate-form");
     if (!host || host.shadowRoot) return;
     var ui = createUI(host, false);
     uis.push(ui);

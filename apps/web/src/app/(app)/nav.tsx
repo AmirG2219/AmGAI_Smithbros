@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BrandMark, type Brand } from "../brand-mark";
 import { BookUser, FileStack, LayoutGrid, Mail, Users } from "lucide-react";
 import type { NavCounts } from "@/lib/dashboard/overview";
 import { HelpButton, type HelpConfig } from "./help";
@@ -38,12 +38,12 @@ export function usePageTitle() {
 const badgeKey: Record<string, keyof NavCounts> = { "/leads": "leads", "/inbox": "inbox", "/agreements": "agreements" };
 const badgeNote: Record<string, string> = { "/leads": "to review", "/inbox": "need a reply", "/agreements": "to action" };
 
-export function Sidebar({ help, counts, onNavigate }: { help: HelpConfig | null; counts: NavCounts | null; onNavigate?: () => void }) {
+export function Sidebar({ brand, help, counts, onNavigate }: { brand: Brand; help: HelpConfig | null; counts: NavCounts | null; onNavigate?: () => void }) {
   const path = usePathname();
   return (
     <div className="flex h-full flex-col px-3 py-4">
       <div className="mb-5 flex flex-col items-center gap-2 border-b border-white/10 pb-4 md:collapsed:mb-4">
-        <Image src="/logo.png" alt="Smith Bros" width={96} height={64} priority className="h-auto w-[78px] md:collapsed:w-[44px]" />
+        <BrandMark brand={brand} className="h-auto w-[78px] md:collapsed:w-[44px]" />
         <p className="text-[9px] uppercase tracking-[0.3em] text-gold md:collapsed:sr-only">Command Centre</p>
       </div>
       <nav aria-label="Main" className="flex flex-col gap-1">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download, FilePlus2, Pencil, ShieldCheck, XCircle } from "lucide-react";
+import { getCompany } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { STATUS, fmtDate, pretty } from "@/lib/agreements/status";
 import { defaultMessage, defaultReminder, loadSendAttempts, sendBlockers, summarizeSends, DOC_LABEL } from "@/lib/agreements/send";
@@ -56,6 +57,7 @@ export default async function AgreementPage({
   const { id } = await params;
   const { notice, error, view } = await searchParams;
   const supabase = await createClient();
+  const company = await getCompany();
 
   const { data: a } = await supabase
     .from("agreements")
@@ -119,7 +121,7 @@ export default async function AgreementPage({
         title={opts.reminder ? "Send reminder" : status === "sent" ? "Send again" : "Send to customer"}
         button={opts.reminder ? "Send reminder" : status === "sent" ? "Send again" : "Send to customer"}
         defaultTo={email}
-        subject={`${opts.reminder ? "Reminder: your" : "Your"} Smith Bros Floors ${DOC_LABEL[type]}`}
+        subject={`${opts.reminder ? "Reminder: your" : "Your"} ${company.name} ${DOC_LABEL[type]}`}
         message={opts.reminder ? defaultReminder(c!.first_name, [type]) : defaultMessage(c!.first_name, [type])}
         blockers={blockers}
         alsoOption={opts.reminder ? undefined : alsoOption}

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { money } from "@/lib/region";
 
 export const DEFAULT_WAIT_DAYS = 3;
 
@@ -26,7 +27,6 @@ export async function findWaitingOnCustomers(db: SupabaseClient, days = DEFAULT_
 
 export type UnbookedLead = { id: string; name: string; sentAt: string; daysSince: number; estimate: string | null };
 
-const money = (n: number) => n.toLocaleString("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
 
 // Leads who were emailed an estimate N or more days ago and still have no consultation.
 export async function findUnbookedLeads(db: SupabaseClient, days = DEFAULT_WAIT_DAYS): Promise<UnbookedLead[]> {

@@ -8,6 +8,7 @@ export type CalendarEvent = {
   title: string;
   description: string;
   location: string | null;
+  organizer: string; // the company name, used in the invite's identifiers
 };
 
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -20,11 +21,11 @@ export function icsFile(e: CalendarEvent) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Smith Bros Floors//Consultation//EN",
+    `PRODID:-//${escIcs(e.organizer)}//Consultation//EN`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${e.uid}@smithbrosfloors`,
+    `UID:${e.uid}@${e.organizer.toLowerCase().replace(/[^a-z0-9]+/g, "") || "consultation"}`,
     `DTSTAMP:${stamp(new Date())}`,
     `DTSTART:${stamp(e.start)}`,
     `DTEND:${stamp(e.end)}`,

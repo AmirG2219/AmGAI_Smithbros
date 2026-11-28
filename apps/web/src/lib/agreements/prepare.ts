@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getCompany } from "@/lib/company";
 import { UserError, loadApprovedTemplate, loadContext, preflight, type Blocker } from "./build";
-import { renderAgreementPdf } from "./render";
+import { pdfBrand, renderAgreementPdf } from "./render";
 import {
   DOC_NAME,
   EMPTY_INPUTS,
@@ -121,7 +122,7 @@ export async function prepareReview(db: SupabaseClient, p: ParsedForm): Promise<
   const vars: Partial<Record<DocType, Record<string, string>>> = {};
   const docs: Review["docs"] = [];
   for (const type of p.docs) {
-    vars[type] = buildVars({ type, today: new Date(), clientName: ctx.clientName, inputs: p.inputs, quote: type === "work_contract" ? quote : null });
+    vars[type] = buildVars({ type, companyName: (await getCompany(db)).name, today: new Date(), clientName: ctx.clientName, inputs: p.inputs, quote: type === "work_contract" ? quote : null });
     let placeholder = false;
     try {
       placeholder = (await loadApprovedTemplate(db, type)).placeholder;
@@ -171,7 +172,7 @@ export async function renderPreview(db: SupabaseClient, p: ParsedForm, type: Doc
   const { vars } = await prepareReview(db, p);
   const tpl = await loadApprovedTemplate(db, type);
   try {
-    return await renderAgreementPdf({ template: tpl.text, vars: vars[type] ?? {}, footerId: "PREVIEW · not saved · no agreement created" });
+    return await renderAgreementPdf({ template: tpl.text, vars: vars[type] ?? {}, brand: await pdfBrand(db), footerId: "PREVIEW · not saved · no agreement created" });
   } catch (e) {
     throw new UserError(e instanceof Error ? e.message : "The template could not be filled in.");
   }

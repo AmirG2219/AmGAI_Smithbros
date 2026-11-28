@@ -1,5 +1,6 @@
 import { PDFDocument, PDFFont, StandardFonts, rgb } from "pdf-lib";
-import { LOGO_ASPECT, LOGO_PNG_BASE64 } from "@/lib/brand/logo";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getCompany, logoBytes } from "@/lib/company";
 
 // Template format (plain text):  "# Title", "## Heading", "- bullet", blank line = paragraph break,
 // and {{variable}} placeholders. Anything else is body text.
@@ -45,9 +46,18 @@ function wrap(font: PDFFont, text: string, size: number, width: number) {
   return lines;
 }
 
+// What heads every page: the company's logo, or its name when there is no logo.
+export type PdfBrand = { name: string; logo: { bytes: Uint8Array; type: "png" | "jpg" } | null };
+
+export async function pdfBrand(db: SupabaseClient): Promise<PdfBrand> {
+  const co = await getCompany(db);
+  return { name: co.name, logo: await logoBytes(co) };
+}
+
 export async function renderAgreementPdf(opts: {
   template: string;
   vars: Record<string, string>;
+  brand: PdfBrand;
   footerId: string;
 }): Promise<Uint8Array> {
   const filled = fillTemplate(opts.template, opts.vars);
@@ -55,7 +65,7 @@ export async function renderAgreementPdf(opts: {
   const serif = await pdf.embedFont(StandardFonts.TimesRomanBold);
   const sans = await pdf.embedFont(StandardFonts.Helvetica);
   const sansBold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const logo = await pdf.embedPng(Buffer.from(LOGO_PNG_BASE64, "base64"));
+  const logo = opts.brand.logo ? await (opts.brand.logo.type === "png" ? pdf.embedPng(opts.brand.logo.bytes) : pdf.embedJpg(opts.brand.logo.bytes)) : null;
   const width = PAGE.w - PAGE.margin * 2;
 
   let page = pdf.addPage([PAGE.w, PAGE.h]);
@@ -63,7 +73,8 @@ export async function renderAgreementPdf(opts: {
 
   const LOGO_H = 36;
   const brand = () => {
-    page.drawImage(logo, { x: PAGE.margin, y: PAGE.h - 28 - LOGO_H, width: LOGO_H * LOGO_ASPECT, height: LOGO_H });
+    if (logo) page.drawImage(logo, { x: PAGE.margin, y: PAGE.h - 28 - LOGO_H, width: LOGO_H * (logo.width / logo.height), height: LOGO_H });
+    else page.drawText(opts.brand.name, { x: PAGE.margin, y: PAGE.h - 28 - 16, size: 13, font: serif });
   };
   brand();
 

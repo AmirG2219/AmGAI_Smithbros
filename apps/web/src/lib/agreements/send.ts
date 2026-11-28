@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendRecordedEmailDetailed } from "@/lib/email/record";
 import { replyToAddress, replyToConfigured } from "@/lib/email/reply-to";
 import { emailEnabled } from "@/lib/email/resend";
+import { getCompany } from "@/lib/company";
 import { plainEmail } from "@/lib/email/templates";
 import { logEvent } from "./build";
 import { advanceStage } from "./project-stage";
@@ -21,7 +22,7 @@ export function sendBlockers(templateNames: string[]): string[] {
   if (!replyToConfigured())
     out.push("The company inbox address (INBOX_ADDRESS) is not set or is not a valid email address, so the customer's reply would have nowhere to go.");
   if (templateNames.some((n) => /placeholder/i.test(n)))
-    out.push("The approved template is still placeholder wording. Replace it with Smith Bros' approved legal text before sending to customers.");
+    out.push("The approved template is still placeholder wording. Replace it with the company's approved legal text before sending to customers.");
   return out;
 }
 
@@ -212,12 +213,13 @@ export async function sendAgreementsEmail(
       for (const { row } of docs) await logEvent(db, ctx, row.id, adminId, "agreement.send_override", `A staff member stated, after checking the email provider's records, that the earlier ${DOC_LABEL[row.document_type]} email attempt was not sent, and sent it again. This is the staff member's statement, not confirmation from the provider.`);
     }
 
+    const co = await getCompany(db);
     const attachments: { filename: string; content: Buffer }[] = [];
     for (const { row, doc } of docs) {
       const file = await db.storage.from("agreements").download(doc!.storage_path);
       if (file.error) return { outcome: "failed", projectId };
       attachments.push({
-        filename: `Smith-Bros-${(DOC_LABEL[row.document_type] ?? "document").replace(/\s+/g, "-")}.pdf`,
+        filename: `${co.shortName.replace(/[^\w]+/g, "-")}-${(DOC_LABEL[row.document_type] ?? "document").replace(/\s+/g, "-")}.pdf`,
         content: Buffer.from(await file.data.arrayBuffer()),
       });
     }
@@ -227,7 +229,7 @@ export async function sendAgreementsEmail(
       contactId: ctx.contactId,
       projectId,
       to,
-      mail: plainEmail({ subject, body, signature: "Smith Bros Floors" }),
+      mail: plainEmail(co, { subject, body, signature: co.name }),
       idempotencyKey: `${prefix}${sameRequest.length + 1}`, // the same request is one attempt; each retry after a refusal is the next
       beforeDelivery: async (messageId) => {
         const link = await db

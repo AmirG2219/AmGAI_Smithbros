@@ -19,7 +19,8 @@ test("deposit must be a number from 0 to 100", () => {
 });
 
 test("work contract values come from the accepted quote, not from staff input", () => {
-  const v = buildVars({ type: "work_contract", today: new Date("2026-10-24T12:00:00Z"), clientName: "A B", inputs: full, quote });
+  const v = buildVars({ type: "work_contract", companyName: "Acme Painting", today: new Date("2026-10-24T12:00:00Z"), clientName: "A B", inputs: full, quote });
+  assert.equal(v.company_name, "Acme Painting", "the company name comes from the profile");
   assert.equal(v.scope_of_work, "Install 400 sq ft");
   assert.equal(v.total, "$1,050.00");
   assert.equal(v.deposit_amount, "$420.00");
@@ -35,8 +36,8 @@ test("a template variable with no value is an error, not a blank", () => {
   assert.throws(() => fillTemplate("Hi {{nope}}", {}), /nope/);
 });
 
-test("the PDF renders", async () => {
-  const pdf = await renderAgreementPdf({ template: "# Title\n\nHello {{client_name}}", vars: { client_name: "A B" }, footerId: "T" });
+test("the PDF renders, with the company name in the header when there is no logo", async () => {
+  const pdf = await renderAgreementPdf({ template: "# Title\n\nHello {{client_name}}", vars: { client_name: "A B" }, brand: { name: "Acme Painting", logo: null }, footerId: "T" });
   assert.equal(Buffer.from(pdf.subarray(0, 5)).toString(), "%PDF-");
 });
 

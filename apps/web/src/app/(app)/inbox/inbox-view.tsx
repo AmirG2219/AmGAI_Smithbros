@@ -38,6 +38,7 @@ import {
 } from "./actions";
 import { categoryOf, priorityOf } from "./style";
 import { OPEN_DRAFT, type AttachT, type DraftT, type EmailT, type LinkInfo, type MsgT, type PanelData, type WaitingT } from "./types";
+import { LOCALE, TZ } from "@/lib/region";
 
 // The inbox lives in the browser: the list, every email's details and its draft are loaded once, so opening an email,
 // switching between emails and closing one are instant. Only saving, sending and rewriting talk to the server.
@@ -59,9 +60,8 @@ const NOTICES: Record<string, string> = {
   invalid: "That didn't work. Please try again.",
 };
 
-const TZ = "America/Edmonton";
-const short = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-const long = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" });
+const short = (iso: string) => new Date(iso).toLocaleString(LOCALE, { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const long = (iso: string) => new Date(iso).toLocaleString(LOCALE, { timeZone: TZ, dateStyle: "medium", timeStyle: "short" });
 const initials = (name: string) =>
   name
     .split(/[\s@.]+/)

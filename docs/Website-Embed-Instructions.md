@@ -23,13 +23,13 @@ Make each button or link that should open the form do **one** of these:
 
 | Option | How |
 |---|---|
-| Add a class | Give the button the CSS class `smithbros-open` |
-| Use a link | Set the link address to `#smithbros-estimate` |
-| Add an attribute | Add `data-smithbros-open` to the element |
+| Add a class | Give the button the CSS class `estimate-open` |
+| Use a link | Set the link address to `#get-estimate` |
+| Add an attribute | Add `data-estimate-open` to the element |
 
-Example: `<a href="#smithbros-estimate">Get Free Estimate</a>`
+Example: `<a href="#get-estimate">Get Free Estimate</a>`
 
-In Elementor or other builders, the link field accepts `#smithbros-estimate`, and the "CSS Classes" field accepts `smithbros-open`.
+In Elementor or other builders, the link field accepts `#get-estimate`, and the "CSS Classes" field accepts `estimate-open`.
 
 Several buttons on the same site can open the same form.
 
@@ -37,7 +37,7 @@ Several buttons on the same site can open the same form.
 Add this where the form should appear, in a Custom HTML block:
 
 ```html
-<div id="smithbros-estimate-form"></div>
+<div id="estimate-form"></div>
 ```
 
 ## What we need from the agency

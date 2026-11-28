@@ -1,6 +1,7 @@
 import { customerEmailReady, replyToAddress } from "@/lib/email/reply-to";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendRecordedEmail } from "@/lib/email/record";
+import { getCompany } from "@/lib/company";
 import { acknowledgmentEmail, customerEstimateEmail } from "@/lib/email/templates";
 import { sendApprovedEstimate, type SendResult } from "./estimate-approval";
 import { supabaseEstimateStore } from "./estimate-store";
@@ -41,14 +42,14 @@ export async function sendEstimateForProject(
     estimateId: a.estimateId,
     projectId: a.projectId,
     emailEnabled: customerEmailReady(),
-    deliver: (e) => {
+    deliver: async (e) => {
       const i = e.input_snapshot as { project_type?: string; material?: string; square_footage?: number | null };
       return sendRecordedEmail({
         db,
         contactId: c.contactId,
         projectId: a.projectId,
         to: email,
-        mail: customerEstimateEmail({
+        mail: customerEstimateEmail(await getCompany(db), {
           firstName: c.firstName,
           projectType: String(i.project_type ?? ""),
           material: String(i.material ?? "hardwood"),
@@ -100,7 +101,7 @@ export async function sendAcknowledgment(db: SupabaseClient, projectId: string) 
     contactId: c.contactId,
     projectId,
     to: c.email,
-    mail: acknowledgmentEmail({ firstName: c.firstName, bookingUrl: process.env.CALENDLY_URL || null }),
+    mail: acknowledgmentEmail(await getCompany(db), { firstName: c.firstName, bookingUrl: process.env.CALENDLY_URL || null }),
     idempotencyKey: `inquiry-ack:${projectId}`,
     replyTo: replyToAddress(),
   });

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { autoApproveEstimate, sendApprovedEstimate, type EstimateRow, type EstimateStore } from "./estimate-approval";
 import { priceEstimate, type PricingDefinition } from "./estimate";
 import type { Inquiry } from "./inquiry";
+import { PLACEHOLDER_COMPANY } from "@/lib/company";
 import { acknowledgmentEmail, customerEstimateEmail } from "@/lib/email/templates";
 
 const P = "project-1";
@@ -173,7 +174,7 @@ test("a rule's explicit supported conditions are enforced", () => {
 // ---- Customer wording ----
 
 test("the estimate email labels the range non-binding and subject to inspection", () => {
-  const m = customerEstimateEmail({ firstName: "Sam", projectType: "new_installation", material: "hardwood", squareFootage: 500, min: 4500, max: 7500, bookingUrl: null });
+  const m = customerEstimateEmail(PLACEHOLDER_COMPANY, { firstName: "Sam", projectType: "new_installation", material: "hardwood", squareFootage: 500, min: 4500, max: 7500, bookingUrl: null });
   for (const part of [m.text, m.html]) {
     assert.match(part, /non-binding/i);
     assert.match(part, /inspection/i);
@@ -182,7 +183,7 @@ test("the estimate email labels the range non-binding and subject to inspection"
 });
 
 test("the acknowledgment email contains no price", () => {
-  const m = acknowledgmentEmail({ firstName: "Sam", bookingUrl: null });
+  const m = acknowledgmentEmail(PLACEHOLDER_COMPANY, { firstName: "Sam", bookingUrl: null });
   assert.ok(!/\$|\d{3,}/.test(m.text));
   assert.ok(!/\$/.test(m.html));
 });

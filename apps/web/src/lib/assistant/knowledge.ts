@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// What the owner has told the assistant: signature, standard answers, how he writes, and what it must never answer alone.
+// What the owner has told the assistant: signature, standard answers, how they write, and what it must never answer alone.
 export type Knowledge = {
   signature: string | null;
   faqs: { title: string | null; content: string }[];
@@ -24,4 +24,4 @@ export async function loadKnowledge(db: SupabaseClient): Promise<Knowledge> {
   };
 }
 
-export const defaultSignature = (ownerName: string) => `${ownerName}\nSmith Bros Floors`;
+export const defaultSignature = (ownerName: string, company: string) => `${ownerName}\n${company}`;

@@ -1,0 +1,21 @@
+{
+  "company": {
+    "name": "Smith Bros Floors",
+    "short_name": "Smith Bros",
+    "description": "a hardwood flooring company",
+    "city": "Calgary",
+    "region": "Alberta",
+    "phone": null,
+    "website": null,
+    "colors": {
+      "primary": "#211A16",
+      "background": "#F5F0E8",
+      "accent": "#A87D53",
+      "highlight": "#D19B38"
+    }
+  },
+  "deployment": {
+    "NEXT_PUBLIC_TIMEZONE": "America/Edmonton",
+    "NEXT_PUBLIC_CURRENCY": "CAD"
+  }
+}

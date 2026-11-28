@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { findUnbookedLeads, findWaitingOnCustomers, type UnbookedLead, type WaitingOnCustomer } from "@/lib/assistant/waiting";
 import { zonedToUtc } from "@/lib/timezone";
+import { LOCALE, TZ } from "@/lib/region";
 
-const TZ = "America/Edmonton";
 const rank: Record<string, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
 export type Attention = {
@@ -17,7 +17,7 @@ export type Attention = {
 
 // Everything that needs the owner today, fetched in one parallel batch so the Overview stays quick.
 export async function loadAttention(db: SupabaseClient): Promise<Attention> {
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+  const today = new Date().toLocaleDateString(LOCALE, { timeZone: TZ });
   const next = new Date(`${today}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
   const start = zonedToUtc(`${today}T00:00`, TZ)!.toISOString();
@@ -54,7 +54,7 @@ export async function loadAttention(db: SupabaseClient): Promise<Attention> {
       return {
         projectId: a.project_id,
         name: c ? `${c.first_name} ${c.last_name ?? ""}`.trim() : "Consultation",
-        time: new Date(a.start_at).toLocaleTimeString("en-CA", { timeZone: TZ, hour: "numeric", minute: "2-digit" }),
+        time: new Date(a.start_at).toLocaleTimeString(LOCALE, { timeZone: TZ, hour: "numeric", minute: "2-digit" }),
       };
     }),
     waiting: waiting.length,

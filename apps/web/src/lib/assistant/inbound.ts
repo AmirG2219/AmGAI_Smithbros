@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { explicitProjectId } from "@/lib/inbox/links";
+import { companyIntro, getCompany } from "@/lib/company";
 import { conversationFromRecipients } from "@/lib/email/reply-to";
 import { analyzeEmail, triageEnabled } from "./analyze";
 
@@ -231,6 +232,7 @@ export async function analyzeStoredEmail(db: SupabaseClient, id: string) {
 
   try {
     const { triage, model } = await analyzeEmail({
+      company: companyIntro(await getCompany(db)),
       from: e.from_name ? `${e.from_name} <${e.from_address}>` : e.from_address,
       subject: e.subject,
       body: e.body_text,

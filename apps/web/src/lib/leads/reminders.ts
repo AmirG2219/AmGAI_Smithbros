@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { customerEmailReady, replyToAddress } from "@/lib/email/reply-to";
 import { sendRecordedEmail } from "@/lib/email/record";
+import { getCompany } from "@/lib/company";
 import { bookingReminderEmail } from "@/lib/email/templates";
 
 // Booking reminders for website leads who have not booked: one after 1 day, a last one after 3 days, then never again.
@@ -121,7 +122,7 @@ export async function runLeadReminders(db: SupabaseClient, opts: { now?: Date; d
       contactId: p.contact_id as string,
       projectId: p.id as string,
       to: email,
-      mail: bookingReminderEmail({ firstName: c.first_name ?? "there", bookingUrl, reminder }),
+      mail: bookingReminderEmail(await getCompany(db), { firstName: c.first_name ?? "there", bookingUrl, reminder }),
       idempotencyKey: keyOf(p.id as string, reminder),
       replyTo: replyToAddress(),
     });

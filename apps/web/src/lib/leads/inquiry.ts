@@ -66,7 +66,7 @@ export function parseInquiry(
   const timeline = pickOne(b.timeline, TIMELINES);
   if (!project_type) return { ok: false, error: "Choose a project type" };
   if (!timeline) return { ok: false, error: "Choose when you'd like to start" };
-  // Smith Bros works in hardwood, so the website form does not ask for a material.
+  // The current website form does not ask for a material, so hardwood is assumed (made configurable in the form settings step).
   const material = pickOne(b.material, MATERIALS) ?? "hardwood";
 
   let square_footage: number | null = null;

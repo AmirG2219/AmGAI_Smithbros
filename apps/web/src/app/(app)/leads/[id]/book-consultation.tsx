@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { CalendarPlus, X } from "lucide-react";
+import { zoneCity } from "@/lib/region";
 
 const input = "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-bronze";
 const label = "mb-1 block text-xs font-medium uppercase tracking-[0.15em] text-muted";
@@ -62,7 +63,7 @@ export function BookConsultation({ action, clientEmail }: { action: (formData: F
           </div>
 
           <div>
-            <label className={label} htmlFor="start">Date and time (Calgary)</label>
+            <label className={label} htmlFor="start">Date and time ({zoneCity})</label>
             <input id="start" name="start" type="datetime-local" required min={min} className={input} />
           </div>
           <div>

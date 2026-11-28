@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getCompany } from "@/lib/company";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -13,10 +14,10 @@ const sans = DM_Sans({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Smith Bros Command Centre",
-  description: "Smith Bros Floors admin dashboard",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { shortName, name } = await getCompany();
+  return { title: `${shortName} Command Centre`, description: `${name} admin dashboard` };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

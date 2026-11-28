@@ -9,6 +9,7 @@ import { ConversationList } from "../../conversation-list";
 import { Card, PageHeader, Pill } from "../../ui";
 import { saveClientNotes, updateClient } from "./actions";
 import { EditClient } from "./edit-client";
+import { LOCALE, money, TZ } from "@/lib/region";
 
 const notices: Record<string, string> = {
   saved: "Client updated.",
@@ -19,11 +20,9 @@ const notices: Record<string, string> = {
   failed: "That didn't save. Please try again.",
 };
 
-const TZ = "America/Edmonton";
 const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-CA", { timeZone: TZ, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
-const money = (n: number) => n.toLocaleString("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+  new Date(iso).toLocaleString(LOCALE, { timeZone: TZ, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+const day = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { month: "short", day: "numeric", year: "numeric" });
 const btn = "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors";
 
 type Doc = { id: string; document_type: string; status: string; created_at: string; agreement_documents: { id: string; document_kind: string }[] };

@@ -3,6 +3,7 @@ import { emailEnabled, sendEmail } from "@/lib/email/resend";
 import { autoApproveEstimate } from "./estimate-approval";
 import { sendAcknowledgment, sendEstimateForProject } from "./estimate-send";
 import { supabaseEstimateStore } from "./estimate-store";
+import { getCompany } from "@/lib/company";
 import { staffAlertEmail } from "@/lib/email/templates";
 import type { Inquiry } from "./inquiry";
 
@@ -42,14 +43,14 @@ async function customerReply({ db, projectId, estimate }: NotifyContext) {
   await sendAcknowledgment(db, projectId);
 }
 
-async function staffAlert({ q, score, estimate, projectId }: NotifyContext) {
+async function staffAlert({ db, q, score, estimate, projectId }: NotifyContext) {
   const to = (process.env.ALERT_EMAILS ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
   if (to.length === 0) return;
 
-  const mail = staffAlertEmail({
+  const mail = staffAlertEmail(await getCompany(db), {
     name: [q.first_name, q.last_name].filter(Boolean).join(" "),
     email: q.email,
     phone: q.phone,

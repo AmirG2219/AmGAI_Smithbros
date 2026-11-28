@@ -1,5 +1,6 @@
 import { FastLink } from "./fast-link";
 import { Card, Pill, td, th } from "./ui";
+import { LOCALE, money } from "@/lib/region";
 
 type Contact = { first_name: string; last_name: string | null; email: string | null };
 
@@ -26,8 +27,6 @@ export type LeadRow = {
 export const LEAD_COLUMNS =
   "id, project_type, material_preference, square_footage, site_city, stage, lead_score, lead_classification, review_status, created_at, contacts(first_name, last_name, email), estimates(revision_number, status, price_min, price_max)";
 
-const money = (n: number) =>
-  n.toLocaleString("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
 
 function estimateLabel(l: LeadRow) {
   const e = [...(l.estimates ?? [])]
@@ -42,7 +41,7 @@ const contactOf = (l: LeadRow) => (Array.isArray(l.contacts) ? l.contacts[0] : l
 const projectLine = (l: LeadRow) =>
   [l.project_type?.replaceAll("_", " "), l.material_preference].filter(Boolean).join(" · ") || "—";
 const dateLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-CA", { month: "short", day: "numeric" });
+  new Date(iso).toLocaleDateString(LOCALE, { month: "short", day: "numeric" });
 
 function Rating({ l }: { l: LeadRow }) {
   if (l.lead_classification)

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { estimateRange, type LeadEmailContext } from "./email-draft";
+import { LOCALE, TZ } from "@/lib/region";
 
 type Estimate = {
   status: string;
@@ -42,8 +43,8 @@ export async function loadLeadForEmail(db: SupabaseClient, leadId: string) {
     stage: p.stage,
     estimateText: realEstimate,
     consultationText: appt
-      ? new Date(appt.start_at).toLocaleString("en-CA", {
-          timeZone: "America/Edmonton",
+      ? new Date(appt.start_at).toLocaleString(LOCALE, {
+          timeZone: TZ,
           weekday: "long",
           month: "long",
           day: "numeric",

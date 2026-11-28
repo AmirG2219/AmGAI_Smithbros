@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allowedByDemoMode } from "@/lib/email/record";
 import { explicitProjectId } from "@/lib/inbox/links";
+import { getCompany } from "@/lib/company";
 import { defaultSignature, loadKnowledge } from "./knowledge";
 
-// Replies go out from the owner's own Gmail through an n8n workflow, so they thread properly in his mailbox.
+// Replies go out from the owner's own Gmail through an n8n workflow, so they thread properly in the owner's mailbox.
 export const gmailSendConfigured = () => !!process.env.GMAIL_SEND_WEBHOOK_URL && !!process.env.GMAIL_SEND_SECRET;
 
 export type SendOutcome =
@@ -39,7 +40,7 @@ export async function sendApprovedDraft(db: SupabaseClient, draftId: string, adm
     return fail("demo", "Not sent: demo mode only allows emails to approved test addresses.");
 
   const knowledge = await loadKnowledge(db);
-  const text = `${d.body_text.trim()}\n\n${knowledge.signature ?? defaultSignature(ownerName)}`;
+  const text = `${d.body_text.trim()}\n\n${knowledge.signature ?? defaultSignature(ownerName, (await getCompany(db)).name)}`;
 
   let sentId: string | null = null;
   let threadId: string | null = email.provider_thread_id;

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Brand } from "../brand-mark";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import type { NavCounts } from "@/lib/dashboard/overview";
@@ -39,12 +40,14 @@ const iconBtn =
 type User = { name: string; role: string };
 
 export function AppShell({
+  brand,
   user,
   help,
   counts,
   signOut,
   children,
 }: {
+  brand: Brand;
   user: User;
   help: HelpConfig | null;
   counts: NavCounts | null;
@@ -88,7 +91,7 @@ export function AppShell({
       <aside
         className="sticky top-0 hidden h-dvh shrink-0 border-r border-white/10 bg-sidebar text-sidebar-fg transition-[width] duration-200 md:block w-[248px] md:collapsed:w-[70px]"
       >
-        <Sidebar help={help} counts={counts} />
+        <Sidebar brand={brand} help={help} counts={counts} />
       </aside>
 
       {drawer && (
@@ -107,7 +110,7 @@ export function AppShell({
             >
               <X size={18} />
             </button>
-            <Sidebar help={help} counts={counts} onNavigate={() => setDrawer(false)} />
+            <Sidebar brand={brand} help={help} counts={counts} onNavigate={() => setDrawer(false)} />
           </aside>
         </div>
       )}

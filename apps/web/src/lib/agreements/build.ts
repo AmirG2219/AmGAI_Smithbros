@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
+import { getCompany } from "@/lib/company";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { renderAgreementPdf } from "./render";
+import { pdfBrand, renderAgreementPdf } from "./render";
 import { advanceStage } from "./project-stage";
 import {
   DOC_NAME,
@@ -35,7 +36,7 @@ export async function loadApprovedTemplate(db: SupabaseClient, type: DocType): P
     .eq("status", "approved")
     .eq("agreement_templates.is_active", true)
     .maybeSingle();
-  if (!v) throw new UserError(`There is no approved ${label(type)} template. Smith Bros must supply and approve one first.`);
+  if (!v) throw new UserError(`There is no approved ${label(type)} template. The company must supply and approve one first.`);
   return readTemplate(db, v);
 }
 
@@ -181,7 +182,7 @@ export async function createDrafts(
   for (const type of docs) {
     const tpl = await loadApprovedTemplate(db, type);
     const snap: Snapshot = {
-      ...buildVars({ type, today: new Date(), clientName: ctx.clientName, inputs, quote: ctx.quote }),
+      ...buildVars({ type, companyName: (await getCompany(db)).name, today: new Date(), clientName: ctx.clientName, inputs, quote: ctx.quote }),
       _inputs: inputs,
       _revision: revision?.number ?? 1,
       ...(revision ? { _revision_of: revision.of } : {}),
@@ -235,7 +236,7 @@ async function refreshedSnapshot(db: SupabaseClient, d: DraftRow, inputs: Inputs
   if (d.document_type === "work_contract" && !ctx.quote)
     throw new UserError(`${ctx.quoteProblem} A work contract can only be built from an accepted final quote.`);
   const snap: Snapshot = {
-    ...buildVars({ type: d.document_type, today: new Date(), clientName: ctx.clientName, inputs, quote: ctx.quote }),
+    ...buildVars({ type: d.document_type, companyName: (await getCompany(db)).name, today: new Date(), clientName: ctx.clientName, inputs, quote: ctx.quote }),
     _inputs: inputs,
     _revision: d.rendered_data_snapshot._revision ?? 1,
     ...(d.rendered_data_snapshot._revision_of ? { _revision_of: d.rendered_data_snapshot._revision_of } : {}),
@@ -281,6 +282,7 @@ async function renderFor(db: SupabaseClient, d: DraftRow, vars: Record<string, s
     return await renderAgreementPdf({
       template: tpl.text,
       vars,
+      brand: await pdfBrand(db),
       footerId: `${draft ? "DRAFT · " : ""}Agreement ${d.id.slice(0, 8)} · Revision ${revision}`,
     });
   } catch (e) {

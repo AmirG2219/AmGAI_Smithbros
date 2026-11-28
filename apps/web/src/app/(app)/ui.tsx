@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import { LOCALE, TZ } from "@/lib/region";
 
-const TZ = "America/Edmonton";
 
 export function PageHeader({
   eyebrow,
@@ -17,7 +17,7 @@ export function PageHeader({
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="mt-1 font-serif text-3xl sm:text-4xl">{title}</h1>
         <p className="mt-1 text-sm text-muted">
-          {new Date().toLocaleDateString("en-CA", {
+          {new Date().toLocaleDateString(LOCALE, {
             timeZone: TZ,
             weekday: "long",
             year: "numeric",
@@ -33,7 +33,7 @@ export function PageHeader({
 
 export function greeting(name: string) {
   const hour = Number(
-    new Date().toLocaleString("en-CA", {
+    new Date().toLocaleString(LOCALE, {
       timeZone: TZ,
       hour: "numeric",
       hour12: false,

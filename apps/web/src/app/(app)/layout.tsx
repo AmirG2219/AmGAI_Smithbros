@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getCompany, logoUrl } from "@/lib/company";
 import { loadNavCounts } from "@/lib/dashboard/overview";
 import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/supabase/session";
@@ -33,12 +34,12 @@ export default async function AppLayout({
   }
 
   // Badge counts for the sidebar. They refresh whenever a page or action revalidates; there is no background polling.
-  const counts = await loadNavCounts(await createClient()).catch(() => null);
+  const [counts, company] = await Promise.all([loadNavCounts(await createClient()).catch(() => null), getCompany()]);
 
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: preferenceScript }} />
-      <AppShell user={{ name: me.display_name, role: me.role }} help={help} counts={counts} signOut={signOut}>
+      <AppShell brand={{ name: company.name, logo: logoUrl(company) }} user={{ name: me.display_name, role: me.role }} help={help} counts={counts} signOut={signOut}>
         {children}
       </AppShell>
     </>

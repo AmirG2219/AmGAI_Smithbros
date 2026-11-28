@@ -1,6 +1,7 @@
-import Image from "next/image";
 import { redirect } from "next/navigation";
+import { getCompany, logoUrl } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
+import { BrandMark } from "../brand-mark";
 
 async function signIn(formData: FormData) {
   "use server";
@@ -19,13 +20,16 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+  const company = await getCompany();
   return (
     <main className="min-h-screen flex items-center justify-center bg-walnut px-4">
       <form
         action={signIn}
         className="w-full max-w-sm rounded-lg bg-cream p-8 shadow-xl"
       >
-        <Image src="/logo.png" alt="Smith Bros" width={120} height={80} priority className="mx-auto mb-3 h-auto w-[120px]" />
+        <div className="mb-3">
+          <BrandMark brand={{ name: company.name, logo: logoUrl(company) }} className="mx-auto h-auto w-[120px]" />
+        </div>
         <p className="mb-6 text-center text-xs uppercase tracking-[0.3em] text-bronze">Command Centre</p>
         <label className="block text-sm mb-1" htmlFor="email">
           Email

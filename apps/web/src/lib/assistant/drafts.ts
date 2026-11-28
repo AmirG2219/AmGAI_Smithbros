@@ -3,8 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadLeadForEmail } from "@/lib/leads/email-context";
 import { leadFacts } from "@/lib/leads/email-draft";
 import { allChecks, draftReply, lintDraft, replyAiEnabled, type ThreadMessage } from "./draft";
+import { getCompany } from "@/lib/company";
 import { loadKnowledge } from "./knowledge";
 import { loadLearning } from "./learning";
+import { LOCALE, TZ } from "@/lib/region";
 
 type EmailRow = {
   id: string;
@@ -63,10 +65,11 @@ export async function createOrRefreshDraft(db: SupabaseClient, emailId: string, 
     const messages: ThreadMessage[] = thread.map((m) => ({
       direction: m.direction,
       who: m.from_name ?? m.from_address,
-      date: new Date(m.occurred_at).toLocaleString("en-CA", { timeZone: "America/Edmonton", dateStyle: "medium", timeStyle: "short" }),
+      date: new Date(m.occurred_at).toLocaleString(LOCALE, { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }),
       text: m.body_text,
     }));
     const d = await draftReply({
+      company: await getCompany(db),
       originalSubject: e.subject,
       thread: messages,
       facts,

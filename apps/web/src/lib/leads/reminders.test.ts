@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dueReminder, type ReminderLead } from "./reminders";
+import { PLACEHOLDER_COMPANY } from "../company";
 import { bookingReminderEmail } from "../email/templates";
 
 const DAY = 86_400_000;
@@ -45,7 +46,7 @@ test("old leads are never reminded, so switching this on cannot email a backlog"
 
 test("the reminder email has the booking link, no price, and a way to opt out", () => {
   for (const reminder of [1, 2] as const) {
-    const m = bookingReminderEmail({ firstName: "Sam", bookingUrl: "https://cal.example/book", reminder });
+    const m = bookingReminderEmail(PLACEHOLDER_COMPANY, { firstName: "Sam", bookingUrl: "https://cal.example/book", reminder });
     assert.match(m.text, /https:\/\/cal\.example\/book/);
     assert.match(m.text, /just reply to this email/);
     assert.doesNotMatch(m.text + m.html, /\$\d/);

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { sendRecordedEmail } from "@/lib/email/record";
 import { emailEnabled } from "@/lib/email/resend";
+import { companyIntro, getCompany } from "@/lib/company";
 import { plainEmail } from "@/lib/email/templates";
 import { draftEnabled, draftLeadEmail } from "@/lib/leads/email-draft";
 import { loadLeadForEmail } from "@/lib/leads/email-context";
@@ -26,7 +27,7 @@ export async function draftEmailAction(leadId: string, formData: FormData) {
   const lead = await loadLeadForEmail(createAdminClient(), leadId);
   if (!lead) return redirect("/leads");
   try {
-    const d = await draftLeadEmail(goal, lead.ctx);
+    const d = await draftLeadEmail(goal, lead.ctx, companyIntro(await getCompany()));
     return back(leadId, d.subject, d.body, { ai: "1" });
   } catch (e) {
     console.error("[lead email] AI draft failed:", e);
@@ -48,7 +49,8 @@ export async function sendEmailAction(leadId: string, formData: FormData) {
   if (!lead) return redirect("/leads");
   if (!lead.email) return back(leadId, subject, body, { error: "no-email" });
 
-  const mail = plainEmail({ subject, body, signature: `${me.display_name}\nSmith Bros Floors` });
+  const co = await getCompany(db);
+  const mail = plainEmail(co, { subject, body, signature: `${me.display_name}\n${co.name}` });
   let result;
   try {
     result = await sendRecordedEmail({

@@ -10,12 +10,10 @@ import { customerEmailReady, replyToConfigured } from "@/lib/email/reply-to";
 import { emailEnabled } from "@/lib/email/resend";
 import { cancelConsultation, markReviewed, scheduleConsultation, sendEstimateAction } from "./actions";
 import { BookConsultation } from "./book-consultation";
+import { LOCALE, money, TZ } from "@/lib/region";
 
-const TZ = "America/Edmonton";
-const money = (n: number) =>
-  n.toLocaleString("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
 const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-CA", {
+  new Date(iso).toLocaleString(LOCALE, {
     timeZone: TZ,
     weekday: "short",
     month: "short",
@@ -320,7 +318,7 @@ export default async function LeadDetail({
                     <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
                       <span>
                         {d.document_type === "work_contract" ? "Contract" : "Policy and liability agreement"}
-                        <span className="ml-2 text-xs text-muted">{new Date(d.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" })}</span>
+                        <span className="ml-2 text-xs text-muted">{new Date(d.created_at).toLocaleDateString(LOCALE, { month: "short", day: "numeric", year: "numeric" })}</span>
                       </span>
                       <span className="flex items-center gap-3">
                         <Pill kind="review">{d.status}</Pill>

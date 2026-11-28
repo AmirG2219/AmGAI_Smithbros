@@ -1,6 +1,8 @@
 // Pure helpers: turn project, client and accepted-quote facts plus staff-entered fields into template values.
 // No pricing, wording or legal terms live here; those come from the accepted quote and the approved template.
 
+import { LOCALE, TZ, moneyExact } from "@/lib/region";
+
 export type DocType = "work_contract" | "policy_liability";
 
 export const DOC_NAME: Record<DocType, string> = {
@@ -30,13 +32,11 @@ export const EMPTY_INPUTS: Inputs = {
 };
 
 export const TBC = "[to be completed]";
-const TZ = "America/Edmonton";
-const COMPANY = "Smith Bros Floors";
 
 export const cents = (n: number) => Math.round(n * 100) / 100;
-export const money = (n: number) => n.toLocaleString("en-CA", { style: "currency", currency: "CAD" });
+export const money = moneyExact;
 export const longDate = (d: Date) =>
-  d.toLocaleDateString("en-CA", { timeZone: TZ, year: "numeric", month: "long", day: "numeric" });
+  d.toLocaleDateString(LOCALE, { timeZone: TZ, year: "numeric", month: "long", day: "numeric" });
 
 export type Quote = { id: string; scope: string; exclusions: string | null; subtotal: number; tax: number };
 
@@ -66,6 +66,7 @@ export function missingFields(type: DocType, i: Inputs): string[] {
 
 export function buildVars(a: {
   type: DocType;
+  companyName: string;
   today: Date;
   clientName: string;
   inputs: Inputs;
@@ -73,7 +74,7 @@ export function buildVars(a: {
 }): Record<string, string> {
   const { inputs: i } = a;
   const common = {
-    company_name: COMPANY,
+    company_name: a.companyName,
     contract_date: longDate(a.today),
     client_name: a.clientName,
     client_email: i.client_email.trim() || "Not provided",
