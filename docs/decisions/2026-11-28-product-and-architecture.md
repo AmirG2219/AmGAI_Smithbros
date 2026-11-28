@@ -46,10 +46,10 @@ Smith Bros Floors is the first client; the same system will later be sold to oth
 1. Baseline migration in the repo (the full schema, without the dropped tables).
 2. Merge the email systems.
 3. Per-client config: remove hard-coded Smith Bros, move brand, widget questions and pricing into settings, setup script.
+3b. AI upgrade (AI-1 to AI-6), moved up at the owner's request: mission, stage-aware drafts with the playbook, draft on arrival, owner notifications, quality measure. The signing link is added when step 5 lands.
 4. Roles: Owner and Staff.
 5. Online signing.
 6. Consent on the lead form; reminders moved to Vercel Cron (then retire `n8n/workflows/daily-lead-booking-reminders.json`).
-6b. AI upgrade (AI-1 to AI-6): mission, stage-aware drafts with the playbook, draft on arrival, owner notifications, quality measure. The signing link slots in from step 5.
 7. Dashboard redesign: DESIGN.md, results strip, new look.
 8. Smith Bros go-live: Vercel, paid Calendly, n8n Gmail, Resend, demo mode off.
 
