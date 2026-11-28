@@ -30,6 +30,17 @@ Smith Bros Floors is the first client; the same system will later be sold to oth
 | 15 | **Customer-facing screens (widget, emails, PDFs, signing page) use the client's full branding. The dashboard uses our own design,** described in a `DESIGN.md` (linear.app and mercury from awesome-design-md as references), with only the client's logo and one accent colour swapped in. | The dashboard is designed once for every client. The walnut look moves into the Smith Bros brand settings. |
 | 16 | **Our OpenAI account, with one key and a monthly spending limit per client.** The client supplies their own key only if they insist. | Small cost included in the fee, easier onboarding, usage visible per client. |
 
+## The AI's job (decided later on 2026-11-28)
+
+| # | Decision | Why |
+|---|---|---|
+| AI-1 | **One mission for every AI job:** "Help [company] turn every inquiry into a booked consultation, and every consultation into a signed job: respond fast, always propose the next step, and never invent a fact." Email sorting serves "no lead or customer waits". Reply drafts and lead emails each end with the stage's next step. | Before, each job was told *how* to write but not *what the business is trying to achieve*, so drafts were polite but didn't move customers forward. |
+| AI-2 | **The owner approves every AI reply for now.** Later, automatic sending can be earned **per type of email** once the record shows it (for example, 30 drafts of that type with fewer than 1 in 10 changed), switched on by the owner and reversible. **Never automatic:** prices, discounts, complaints, contract terms, unconfirmed dates. Fixed automatic emails (estimate, reminders, confirmations) are unchanged. | One wrong AI email about money can lose a job. Independence earned on real numbers is also a selling point. |
+| AI-3 | **Drafts are written when the email arrives**, not when someone opens it. The **owner gets an email notification** (to their phone) for **leads and customers only**, bundled when several arrive together, with an "Open and approve" button. SMS is a possible paid option later. | Previously nothing was drafted until someone opened the Inbox, so a lead could wait. Email uses what's already built (Resend) and costs nothing extra. |
+| AI-4 | **How the AI knows the customer's stage:** a reply to one of our emails uses that conversation's project (a certain link). A known customer's new email gives the AI their open projects as background, with "ask if unclear", and nothing is linked automatically. An unknown sender is treated as a possible new lead. Staff can link an email to a project with one click. | The AI needs the stage to propose the right next step, and this avoids guessing which project the email is about. |
+| AI-5 | **A next-step playbook per stage**, editable per client in their setup folder: new → get details and book; estimate sent → book the consultation; consultation booked → confirm (time changes go to staff); site visit done → quote being prepared; final quote sent → get a yes; accepted → prepare for the agreement; agreement sent → get it signed (signing link); won → keep happy, later ask for a review or referral; lost → polite, door open. Money, discounts, complaints and contract terms always become a holding reply flagged for the owner. | It gives every reply a direction, and other trades can change the steps (for example, no site visit). |
+| AI-6 | **Quality measure:** the share of AI drafts sent unchanged (data already kept in `email_drafts.ai_body_text` vs `body_text`), shown to the owner. | It proves the AI is improving, and it's the basis for earning automatic sending (AI-2). |
+
 ## Build order (18)
 
 1. Baseline migration in the repo (the full schema, without the dropped tables).
@@ -38,6 +49,7 @@ Smith Bros Floors is the first client; the same system will later be sold to oth
 4. Roles: Owner and Staff.
 5. Online signing.
 6. Consent on the lead form; reminders moved to Vercel Cron (then retire `n8n/workflows/daily-lead-booking-reminders.json`).
+6b. AI upgrade (AI-1 to AI-6): mission, stage-aware drafts with the playbook, draft on arrival, owner notifications, quality measure. The signing link slots in from step 5.
 7. Dashboard redesign: DESIGN.md, results strip, new look.
 8. Smith Bros go-live: Vercel, paid Calendly, n8n Gmail, Resend, demo mode off.
 
