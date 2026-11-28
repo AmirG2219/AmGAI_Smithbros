@@ -6,11 +6,11 @@
   "crons": [
     {
       "path": "/api/automation/lead-reminders",
-      "schedule": "0 * * * *"
+      "schedule": "0 16 * * *"
     },
     {
       "path": "/api/automation/draft-notices",
-      "schedule": "*/5 * * * *"
+      "schedule": "0 17 * * *"
     }
   ]
 }

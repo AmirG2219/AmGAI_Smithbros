@@ -7,6 +7,7 @@ import { cronAuthorized } from "../automation/auth";
 import { localHour } from "../region";
 import { CONSENT_VERSION, marketingConsentText, recordMarketingConsent } from "./consent";
 import { parseInquiry } from "./inquiry";
+import { inReminderWindow } from "./reminders";
 
 // Marketing consent on the website form (decision Q5) and the scheduled jobs on Vercel Cron (decision Q7).
 
@@ -51,14 +52,19 @@ test("the form shows the box unticked, only with wording from the app, and recor
   assert.match(read("../../app/api/intake/route.ts"), /marketing_consent_text: marketingConsentText\(co\)/);
 });
 
-test("scheduled jobs: Vercel Cron runs reminders hourly (the app picks 9am local) and owner notices every 5 minutes", () => {
+test("scheduled jobs: daily on Vercel Hobby (reminders at 16:00 UTC, inside the 9-12 local window); the app never double-sends", () => {
   const cron = JSON.parse(read("../../../vercel.json")).crons as { path: string; schedule: string }[];
   assert.deepEqual(cron, [
-    { path: "/api/automation/lead-reminders", schedule: "0 * * * *" },
-    { path: "/api/automation/draft-notices", schedule: "*/5 * * * *" },
+    { path: "/api/automation/lead-reminders", schedule: "0 16 * * *" },
+    { path: "/api/automation/draft-notices", schedule: "0 17 * * *" },
   ]);
   const route = read("../../app/api/automation/lead-reminders/route.ts");
-  assert.match(route, /if \(localHour\(new Date\(\), TZ\) !== REMINDER_HOUR\)/);
+  assert.match(route, /if \(!inReminderWindow\(localHour\(new Date\(\), TZ\)\)\)/);
+  // 16:00-16:59 UTC is 9-10am in Calgary in winter and 10-11am in summer: always inside the window.
+  for (const t of ["2026-12-01T16:00:00Z", "2026-12-01T16:59:00Z", "2026-07-01T16:00:00Z", "2026-07-01T16:59:00Z"])
+    assert.ok(inReminderWindow(localHour(new Date(t), "America/Edmonton")), t);
+  assert.equal(inReminderWindow(8), false);
+  assert.equal(inReminderWindow(12), false);
   // 16:00 UTC is 9am in Edmonton in winter and noon in Halifax.
   assert.equal(localHour(new Date("2026-12-01T16:00:00Z"), "America/Edmonton"), 9);
   assert.equal(localHour(new Date("2026-12-01T16:00:00Z"), "America/Halifax"), 12);

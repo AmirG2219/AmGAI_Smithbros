@@ -4,8 +4,13 @@ import { sendRecordedEmail } from "@/lib/email/record";
 import { getCompany } from "@/lib/company";
 import { bookingReminderEmail } from "@/lib/email/templates";
 
-// Reminders go out once a day at this hour, in the client's own time zone (see /api/automation/lead-reminders).
+// Reminders go out once a day, in the morning in the client's own time zone (see /api/automation/lead-reminders): a run
+// counts if it starts within REMINDER_WINDOW_HOURS of REMINDER_HOUR. A window, not an exact hour, because a scheduler
+// may start late (Vercel Hobby runs daily jobs any time within the hour). Repeated runs cannot double-send: dueReminder()
+// spaces reminders by days and each send has its own key.
 export const REMINDER_HOUR = 9;
+export const REMINDER_WINDOW_HOURS = 3;
+export const inReminderWindow = (hour: number) => hour >= REMINDER_HOUR && hour < REMINDER_HOUR + REMINDER_WINDOW_HOURS;
 
 // Booking reminders for website leads who have not booked: one after 1 day, a last one after 3 days, then never again.
 // Fixed wording, no price, no AI. n8n only triggers this once a day; every rule lives here.

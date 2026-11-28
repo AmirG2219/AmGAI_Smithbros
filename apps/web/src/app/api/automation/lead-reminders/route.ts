@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { automationAuthorized, cronAuthorized } from "@/lib/automation/auth";
-import { REMINDER_HOUR, runLeadReminders } from "@/lib/leads/reminders";
+import { REMINDER_HOUR, REMINDER_WINDOW_HOURS, inReminderWindow, runLeadReminders } from "@/lib/leads/reminders";
 import { TZ, localHour } from "@/lib/region";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Booking reminders for leads who have not booked. The app decides who is due and sends the email.
-// Vercel Cron calls GET every hour (vercel.json is shared by every client's copy, and clients live in different time
-// zones), and the run only goes ahead at REMINDER_HOUR in this client's own time zone. Each reminder is sent once.
+// Vercel Cron calls GET on a schedule (vercel.json: daily at 16:00 UTC while on the Hobby plan; hourly on Pro, since the
+// file is shared by every client's copy and clients live in different time zones). The run only goes ahead in the morning
+// window of this client's own time zone (inReminderWindow). Each reminder is sent once.
 // POST runs it now (manual run or n8n, shared secret). Add ?dry=1 to see who would be reminded without sending.
 async function run(dryRun: boolean) {
   try {
@@ -20,7 +21,8 @@ async function run(dryRun: boolean) {
 
 export async function GET(req: NextRequest) {
   if (!cronAuthorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (localHour(new Date(), TZ) !== REMINDER_HOUR) return NextResponse.json({ ok: true, skipped: `runs at ${REMINDER_HOUR}:00 ${TZ}` });
+  if (!inReminderWindow(localHour(new Date(), TZ)))
+    return NextResponse.json({ ok: true, skipped: `runs between ${REMINDER_HOUR}:00 and ${REMINDER_HOUR + REMINDER_WINDOW_HOURS}:00 ${TZ}` });
   return run(false);
 }
 
