@@ -18,7 +18,7 @@ type Tables = Record<string, Row[]>;
 // `failUpdate` makes updates of one table fail, to test failure handling. Nothing touches a real database or network.
 let clock = 0;
 function fakeDb(seed: Tables, files: Record<string, Buffer> = {}) {
-  const t: Tables = { projects: [], events: [], agreements: [], agreement_documents: [], final_quotes: [], contacts: [], agreement_template_versions: [], message_attachments: [], settings: [], conversations: [], messages: [], message_deliveries: [], ...seed };
+  const t: Tables = { projects: [], events: [], agreements: [], agreement_documents: [], final_quotes: [], contacts: [], agreement_template_versions: [], message_attachments: [], settings: [], conversations: [], messages: [], message_deliveries: [], signature_requests: [], ...seed };
   const failUpdate = new Set<string>();
   const from = (table: string) => {
     let op: "select" | "update" | "insert" = "select";

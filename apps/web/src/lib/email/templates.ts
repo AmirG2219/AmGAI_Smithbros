@@ -266,13 +266,16 @@ ${button(co, i.url, "Accept and set your password")}
 }
 
 // A one-to-one email written by staff: plain paragraphs in the brand frame, with a signature.
-export function plainEmail(co: Company, args: { subject: string; body: string; signature: string }) {
+// Optional buttons (for example "Review and sign") appear after the message, and as links in the plain-text version.
+export function plainEmail(co: Company, args: { subject: string; body: string; signature: string; actions?: { label: string; url: string }[] }) {
   const paragraphs = args.body
     .split(/\n{2,}/)
     .map((p) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
+  const actions = args.actions ?? [];
+  const buttons = actions.map((a) => button(co, a.url, esc(a.label))).join("");
   const sig = esc(args.signature).replace(/\n/g, "<br>");
-  const html = shell(co, `${paragraphs}<p style="margin:18px 0 0;color:#5a4d42">${sig}</p>`);
-  const text = `${args.body}\n\n${args.signature}`;
+  const html = shell(co, `${paragraphs}${buttons}<p style="margin:18px 0 0;color:#5a4d42">${sig}</p>`);
+  const text = `${args.body}${actions.length ? `\n\n${actions.map((a) => `${a.label}: ${a.url}`).join("\n")}` : ""}\n\n${args.signature}`;
   return { subject: args.subject, html, text };
 }

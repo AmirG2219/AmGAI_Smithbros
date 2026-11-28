@@ -5,6 +5,7 @@ import { replyToAddress, replyToConfigured } from "@/lib/email/reply-to";
 import { emailEnabled } from "@/lib/email/resend";
 import { getCompany } from "@/lib/company";
 import { plainEmail } from "@/lib/email/templates";
+import { createSignatureRequests } from "./signing";
 import { logEvent } from "./build";
 import { advanceStage } from "./project-stage";
 
@@ -31,14 +32,14 @@ const names = (docTypes: string[]) =>
 
 export function defaultMessage(firstName: string, docTypes: string[]) {
   const both = docTypes.length > 1;
-  return `Hi ${firstName},\n\nPlease find your ${names(docTypes)} attached. Take a look and let us know if you have any questions or would like anything changed.\n\nTo sign, open ${both ? "each PDF" : "the PDF"} in your PDF app (or print, sign and scan or photograph it) and reply to this email with the signed ${both ? "copies" : "copy"}.`;
+  return `Hi ${firstName},\n\nPlease find your ${names(docTypes)} attached. Take a look and let us know if you have any questions or would like anything changed.\n\nYou can sign online in about a minute: use the ${both ? "buttons" : "button"} below. If you prefer paper, print, sign and scan or photograph ${both ? "each one" : "it"}, and reply to this email with the signed ${both ? "copies" : "copy"}.`;
 }
 
 export function defaultReminder(firstName: string, docTypes: string[]) {
-  return `Hi ${firstName},\n\nA quick reminder that we are still waiting for your signed ${names(docTypes)}. A copy is attached again for convenience.\n\nPlease reply to this email with the signed ${docTypes.length > 1 ? "copies" : "copy"} when you can, or let us know if you have any questions.`;
+  return `Hi ${firstName},\n\nA quick reminder that we are still waiting for your signed ${names(docTypes)}. A copy is attached again for convenience.\n\nYou can sign online using the ${docTypes.length > 1 ? "buttons" : "button"} below, or reply with a signed copy. Let us know if you have any questions.`;
 }
 
-type Doc = { id: string; document_kind: string; storage_path: string };
+type Doc = { id: string; document_kind: string; storage_path: string; sha256: string };
 type Row = {
   id: string;
   status: string;
@@ -144,7 +145,7 @@ export async function sendAgreementsEmail(
     const { data } = await db
       .from("agreements")
       .select(
-        "id, status, document_type, project_id, agreement_documents(id, document_kind, storage_path), agreement_template_versions(agreement_templates(name))",
+        "id, status, document_type, project_id, agreement_documents(id, document_kind, storage_path, sha256), agreement_template_versions(agreement_templates(name))",
       )
       .in("id", agreementIds);
     const rows = (data ?? []) as unknown as Row[];
@@ -224,12 +225,21 @@ export async function sendAgreementsEmail(
       });
     }
 
+    // A private "Review and sign" link per document (decision Q2). Made just before sending: if the email never goes
+    // out, nobody has the links and they simply expire.
+    const signLinks = await createSignatureRequests(
+      db,
+      adminId,
+      to,
+      docs.map(({ row, doc }) => ({ agreementId: row.id, documentId: doc!.id, sha256: doc!.sha256, label: `Review and sign the ${DOC_LABEL[row.document_type] ?? "document"}` })),
+    );
+
     const r = await sendRecordedEmailDetailed({
       db,
       contactId: ctx.contactId,
       projectId,
       to,
-      mail: plainEmail(co, { subject, body, signature: co.name }),
+      mail: plainEmail(co, { subject, body, signature: co.name, actions: signLinks }),
       idempotencyKey: `${prefix}${sameRequest.length + 1}`, // the same request is one attempt; each retry after a refusal is the next
       beforeDelivery: async (messageId) => {
         const link = await db

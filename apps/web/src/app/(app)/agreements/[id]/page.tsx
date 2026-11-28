@@ -80,10 +80,11 @@ export default async function AgreementPage({
 
   const docs = (a.agreement_documents as Doc[]).slice().sort((x, y) => x.created_at.localeCompare(y.created_at));
   const generated = docs.find((d) => d.document_kind === "generated");
-  const signed = docs.filter((d) => d.document_kind === "signed_return");
+  const signed = docs.filter((d) => d.document_kind === "signed_return" || d.document_kind === "signed_online");
+  const docLabel = (d: Doc) => (d.document_kind === "signed_online" ? `Signed online${d.revision_number > 1 ? ` ${d.revision_number}` : ""}` : d.document_kind === "signed_return" ? `Signed copy ${d.revision_number}` : "Generated PDF");
   const shown = docs.find((d) => d.id === view) ?? generated;
 
-  const [{ data: events }, { data: sibling }, { data: next }] = await Promise.all([
+  const [{ data: events }, { data: sibling }, { data: next }, { data: signing }] = await Promise.all([
     supabase.from("events").select("id, summary, created_at").eq("details->>agreement_id", id).order("created_at", { ascending: false }),
     supabase
       .from("agreements")
@@ -92,7 +93,18 @@ export default async function AgreementPage({
       .neq("document_type", type)
       .in("status", ["draft", "generated", "sent"]),
     supabase.from("agreements").select("id").eq("rendered_data_snapshot->>_revision_of", id).maybeSingle(),
+    // Online signing: who signed, when and from where; or whether the customer has opened the link yet.
+    supabase
+      .from("signature_requests")
+      .select("recipient_email, created_at, viewed_at, signed_at, signer_name, signer_ip")
+      .eq("agreement_id", id)
+      .order("created_at", { ascending: false })
+      .limit(10),
   ]);
+  type Signing = { recipient_email: string; created_at: string; viewed_at: string | null; signed_at: string | null; signer_name: string | null; signer_ip: string | null };
+  const signings = (signing ?? []) as Signing[];
+  const signedOnline = signings.find((x) => x.signed_at);
+  const lastOpened = signings.map((x) => x.viewed_at).filter(Boolean).sort().pop() ?? null;
   const other = sibling?.[0];
   const otherSendable = other && ["generated", "sent"].includes(other.status) ? other : null;
 
@@ -106,7 +118,8 @@ export default async function AgreementPage({
   const revision = snap._revision ?? 1;
   const missing = status === "draft" ? missingFields(type, inputsOf(snap)) : [];
   const blockers = sendBlockers([tplName]);
-  const live = ["generated", "sent", "returned", "verified"].includes(status);
+  const live = ["generated", "sent", "returned", "verified", "signed"].includes(status);
+  const done = status === "verified" || status === "signed";
   const previewSrc = status === "draft" ? `/api/agreements/${id}/preview` : shown ? `/api/agreements/${shown.id}/pdf` : null;
   const address = typeof snap.site_address === "string" && snap.site_address !== "[to be completed]" ? snap.site_address : null;
   const email = c?.email ?? null;
@@ -183,7 +196,7 @@ export default async function AgreementPage({
             </>
           )}
           {status === "generated" && <UploadDialog action={`/api/agreements/${id}/signed`} primary={false} label="Upload signed copy" />}
-          {status === "verified" && shown && (
+          {done && shown && (
             <Primary>
               <a href={`/api/agreements/${shown.id}/pdf?download=1`} className={primaryBtn}><Download size={14} /> Download PDF</a>
             </Primary>
@@ -192,7 +205,7 @@ export default async function AgreementPage({
           {(live || status === "draft") && (
             <MoreMenu>
               {live && generated && <CopyLink documentId={generated.id} menu />}
-              {shown && status !== "verified" && (
+              {shown && !done && (
                 <a href={`/api/agreements/${shown.id}/pdf?download=1`} className={menuItem}><Download size={14} /> Download PDF</a>
               )}
               {live && (
@@ -200,8 +213,8 @@ export default async function AgreementPage({
                   <ConfirmButton
                     className={menuItem}
                     message={
-                      status === "verified"
-                        ? "This agreement is already verified. A revision retires it and starts a new draft that must be sent, signed and verified again. Continue?"
+                      done
+                        ? "This agreement is already signed. A revision retires it and starts a new draft that must be sent, signed and verified again. Continue?"
                         : "Start a revision? This retires the current version (its PDFs are kept) and opens a new draft."
                     }
                   >
@@ -252,14 +265,14 @@ export default async function AgreementPage({
           <Card className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 text-sm">
               <span className="text-muted">
-                {status === "draft" ? "Draft preview (not saved as a PDF yet)" : shown?.document_kind === "signed_return" ? `Signed copy ${shown.revision_number}` : "Generated PDF"}
+                {status === "draft" ? "Draft preview (not saved as a PDF yet)" : shown ? docLabel(shown) : "Generated PDF"}
               </span>
               {signed.length > 0 && (
                 <span className="flex gap-3">
                   {generated && <Link href={`/agreements/${id}`} className={shown?.id === generated.id ? "font-medium text-walnut" : "text-bronze"}>Generated</Link>}
                   {signed.map((d) => (
                     <Link key={d.id} href={`/agreements/${id}?view=${d.id}`} className={shown?.id === d.id ? "font-medium text-walnut" : "text-bronze"}>
-                      Signed {d.revision_number}
+                      {docLabel(d)}
                     </Link>
                   ))}
                 </span>
@@ -282,7 +295,7 @@ export default async function AgreementPage({
                   {docs.map((d) => (
                     <li key={d.id} className="flex items-start justify-between gap-3">
                       <span className="min-w-0">
-                        {d.document_kind === "signed_return" ? `Signed copy ${d.revision_number}` : "Generated PDF"}
+                        {docLabel(d)}
                         <span className="block text-xs text-muted">
                           {fmtDate(d.created_at)} · {Math.max(1, Math.round(d.size_bytes / 1024))} KB
                           {d.document_kind === "signed_return" && (d.verified_at ? ` · verified ${fmtDate(d.verified_at)}` : " · not verified")}
@@ -295,6 +308,26 @@ export default async function AgreementPage({
                 </ul>
               )}
             </Card>
+
+            {signings.length > 0 && (
+              <Card className="p-5">
+                <p className="eyebrow mb-3">Online signing</p>
+                {signedOnline ? (
+                  <dl className="grid gap-1.5 text-sm">
+                    <div><dt className="inline text-muted">Signed by </dt><dd className="inline font-medium">{signedOnline.signer_name}</dd></div>
+                    <div><dt className="inline text-muted">On </dt><dd className="inline">{fmtDate(signedOnline.signed_at, true)}</dd></div>
+                    <div><dt className="inline text-muted">Email </dt><dd className="inline">{signedOnline.recipient_email}</dd></div>
+                    <div><dt className="inline text-muted">IP address </dt><dd className="inline">{signedOnline.signer_ip ?? "not recorded"}</dd></div>
+                    <p className="mt-1 text-xs text-muted">The signed PDF includes a signature record page with these details and the fingerprint of the exact document signed.</p>
+                  </dl>
+                ) : (
+                  <p className="text-sm text-muted">
+                    Signing link sent to {signings[0].recipient_email} on {fmtDate(signings[0].created_at)}.{" "}
+                    {lastOpened ? `The customer opened it on ${fmtDate(lastOpened, true)} but hasn't signed yet.` : "The customer hasn't opened it yet."}
+                  </p>
+                )}
+              </Card>
+            )}
 
             <Card className="p-5">
               <p className="eyebrow mb-3">History</p>

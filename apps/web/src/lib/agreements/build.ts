@@ -337,7 +337,7 @@ export async function reviseAgreement(db: SupabaseClient, adminId: string, id: s
     .eq("id", id)
     .maybeSingle();
   if (!old) throw new UserError("That agreement could not be found.");
-  if (!["generated", "sent", "returned", "verified"].includes(old.status))
+  if (!["generated", "sent", "returned", "verified", "signed"].includes(old.status))
     throw new UserError("Only a generated, sent or signed agreement can be revised.");
 
   const type = old.document_type as DocType;

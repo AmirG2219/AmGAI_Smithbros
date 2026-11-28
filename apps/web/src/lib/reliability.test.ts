@@ -20,7 +20,7 @@ type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
 
 function fakeDb(seed: Tables, opts: { files?: Set<string> } = {}) {
-  const t: Tables = { events: [], final_quotes: [], contacts: [], agreements: [], agreement_documents: [], projects: [], settings: [], assistant_knowledge: [], email_drafts: [], conversations: [], messages: [], message_deliveries: [], ...seed };
+  const t: Tables = { events: [], final_quotes: [], contacts: [], agreements: [], agreement_documents: [], projects: [], settings: [], assistant_knowledge: [], email_drafts: [], conversations: [], messages: [], message_deliveries: [], signature_requests: [], ...seed };
   const failUpdate = new Set<string>();
   const files = opts.files ?? new Set<string>();
   const failInsert = new Set<string>();

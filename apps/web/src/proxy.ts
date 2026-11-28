@@ -28,7 +28,8 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isPublic =
     path.startsWith("/login") ||
-    path.startsWith("/auth/confirm") || // a team invite link: signs the person in, then they set a password
+    path.startsWith("/auth/confirm") ||
+    path.startsWith("/sign/") || // a customer's private signing link; each request checks the link itself // a team invite link: signs the person in, then they set a password
     path.startsWith("/inquiry") ||
     path.startsWith("/api/intake") ||
     path.startsWith("/api/inbound") ||

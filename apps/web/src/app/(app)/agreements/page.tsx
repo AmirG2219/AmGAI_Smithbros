@@ -69,8 +69,8 @@ export default async function Agreements({
   const stat = (key: string) => n(...(TABS.find((t) => t.key === key)?.statuses ?? []));
   const cards = [
     { label: "Total Agreements", key: "all", note: "excluding archived" },
-    { label: "Awaiting Return", key: "awaiting", note: "sent to customer" },
-    { label: "Verified", key: "verified", note: "signed and checked" },
+    { label: "Awaiting Signature", key: "awaiting", note: "sent to customer" },
+    { label: "Signed", key: "verified", note: "online or checked paper copy" },
     { label: "Drafts", key: "drafts", note: "incl. ready to send" },
   ];
 

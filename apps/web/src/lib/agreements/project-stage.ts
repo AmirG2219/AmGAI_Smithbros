@@ -13,7 +13,7 @@ const label = (s: string) => s.replaceAll("_", " ");
 export async function advanceStage(
   db: SupabaseClient,
   ctx: { projectId: string; contactId: string },
-  adminId: string,
+  adminId: string | null, // null when the customer's own action moved it (signing online)
   target: AgreementStage,
   reason: string,
   details: Record<string, unknown> = {},
@@ -35,21 +35,21 @@ export async function advanceStage(
     summary: `Project stage changed from ${label(from)} to ${label(target)}: ${reason}`,
     details: { from, to: target, ...details },
     actor_user_id: adminId,
-    source: "dashboard",
+    source: adminId ? "dashboard" : "customer",
   });
   return true;
 }
 
-// Won means exactly one thing: a work contract of this project has been reviewed and verified as signed.
-// A policy and liability agreement, an uploaded signed copy, or a sent contract never qualifies.
-export async function syncWonFromContract(db: SupabaseClient, ctx: { projectId: string; contactId: string }, adminId: string): Promise<boolean> {
+// Won means exactly one thing: a work contract of this project is signed, either signed online by the customer or a
+// returned paper copy that staff verified. A policy and liability agreement, an unverified upload or a sent contract never qualifies.
+export async function syncWonFromContract(db: SupabaseClient, ctx: { projectId: string; contactId: string }, adminId: string | null): Promise<boolean> {
   const { data } = await db
     .from("agreements")
     .select("id")
     .eq("project_id", ctx.projectId)
     .eq("document_type", "work_contract")
-    .eq("status", "verified")
+    .in("status", ["verified", "signed"])
     .limit(1);
   if (!data || data.length === 0) return false;
-  return advanceStage(db, ctx, adminId, "won", "the signed work contract was verified", { agreement_id: data[0].id });
+  return advanceStage(db, ctx, adminId, "won", adminId ? "the signed work contract was verified" : "the customer signed the work contract online", { agreement_id: data[0].id });
 }

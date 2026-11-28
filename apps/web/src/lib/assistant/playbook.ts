@@ -27,7 +27,7 @@ export const DEFAULT_PLAYBOOK: Playbook = {
   site_visit_completed: "Thank them and say the written quote is being prepared; do not state or guess any figure.",
   final_quote_sent: "Answer their questions about the quote and ask whether they would like to go ahead.",
   customer_accepted: "Thank them and say the agreement is being prepared for them to review and sign.",
-  agreement_sent: "Help them review the agreement and ask them to sign it so the work can be scheduled.",
+  agreement_sent: "Help them review the agreement and ask them to sign it using the \"Review and sign\" button in the agreement email (we can resend it if they can't find it), so the work can be scheduled.",
   won: "Be helpful and keep them happy. Once the work is finished, a short request for a review or referral is welcome.",
   lost: "Be polite with no pressure, and leave the door open for the future.",
 };
