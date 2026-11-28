@@ -46,6 +46,8 @@ Smith Bros Floors is the first client; the same system will later be sold to oth
 1. Baseline migration in the repo (the full schema, without the dropped tables).
 2. Merge the email systems.
 3. Per-client config: remove hard-coded Smith Bros, move brand, widget questions and pricing into settings, setup script.
+   - Done: company profile, region settings, client folder and setup script (Smith Bros loaded).
+   - **On hold (owner's choice):** configurable website form questions and estimate. The form stays flooring-specific until a client in another trade signs.
 3b. AI upgrade (AI-1 to AI-6), moved up at the owner's request: mission, stage-aware drafts with the playbook, draft on arrival, owner notifications, quality measure. The signing link is added when step 5 lands.
 4. Roles: Owner and Staff.
 5. Online signing.
