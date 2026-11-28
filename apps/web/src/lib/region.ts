@@ -25,3 +25,7 @@ export const moneyExact = (n: number) => n.toLocaleString(LOCALE, { style: "curr
 
 // The city part of the time zone, for labels such as "Date and time (Edmonton)".
 export const zoneCity = TZ === "UTC" ? "UTC" : (TZ.split("/").pop() ?? TZ).replaceAll("_", " ");
+
+// The hour of the day (0-23) at `now` in a time zone, e.g. for "run at 9am local time".
+export const localHour = (now: Date, tz: string = TZ) =>
+  Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(now));

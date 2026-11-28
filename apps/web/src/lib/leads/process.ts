@@ -5,6 +5,8 @@ import type { Inquiry } from "./inquiry";
 import { notifyNewLead, type NotifyContext } from "./notify";
 import { runEstimateStage } from "./intake-estimate";
 import { scoreLead, type ScoringRules } from "./scoring";
+import { getCompany } from "@/lib/company";
+import { marketingConsentText, recordMarketingConsent } from "./consent";
 
 export type IntakeResult = {
   project_id: string;
@@ -17,7 +19,11 @@ export type IntakeResult = {
 
 // Saves the lead, then scores it and records a draft estimate. The first step is the one that
 // must succeed; later steps are best-effort so a customer's inquiry is never lost.
-export async function processInquiry(q: Inquiry, db: ReturnType<typeof createAdminClient> = createAdminClient()): Promise<IntakeResult> {
+export async function processInquiry(
+  q: Inquiry,
+  db: ReturnType<typeof createAdminClient> = createAdminClient(),
+  visitor: { ip: string | null; userAgent: string | null } = { ip: null, userAgent: null },
+): Promise<IntakeResult> {
   const requestId = randomUUID();
 
   const { data: intake, error } = await db.rpc("submit_website_inquiry", {
@@ -62,6 +68,21 @@ export async function processInquiry(q: Inquiry, db: ReturnType<typeof createAdm
   };
 
   let scoreInfo: NotifyContext["score"] = null;
+
+  // Marketing consent, only when the visitor ticked the box (decision Q5). Evidence of what they agreed to.
+  if (q.marketing_consent)
+    await step("marketing consent", async () => {
+      const { data: p, error } = await db.from("projects").select("contact_id").eq("id", projectId).single();
+      if (error) throw error;
+      await recordMarketingConsent(db, {
+        contactId: p.contact_id as string,
+        email: q.email,
+        wording: marketingConsentText(await getCompany(db)),
+        submissionKey: q.submission_key,
+        ip: visitor.ip,
+        userAgent: visitor.userAgent,
+      });
+    });
 
   // The RPC stores the answers in additional_answers only; copy the key ones into columns for the dashboard.
   await step("project columns", async () => {

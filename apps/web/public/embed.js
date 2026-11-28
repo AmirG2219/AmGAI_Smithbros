@@ -24,6 +24,14 @@
   if (!script) return;
   var origin = new URL(script.src).origin;
   var endpoint = script.getAttribute("data-endpoint") || origin + "/api/intake";
+  // The marketing consent wording comes from the app, so what is stored is exactly what the visitor saw.
+  // If it cannot be loaded, no checkbox is shown and no consent is recorded.
+  var consentText = null;
+  try {
+    fetch(endpoint, { method: "GET" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (j && typeof j.marketing_consent_text === "string") consentText = j.marketing_consent_text;
+    }).catch(function () {});
+  } catch (e) {}
   var logoUrl = script.getAttribute("data-logo") || origin + "/embed-logo.png";
 
   // ------------------------------------------------------------------ fonts
@@ -125,6 +133,7 @@
     ".radio b{display:block;font-weight:500;font-size:14px}.radio span{display:block;font-size:12px;color:#8a7f73;margin-top:2px}",
     ".three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg{border-radius:6px;padding:11px 6px;font-size:13px}.seg[aria-pressed=true]{font-weight:500}",
     ".req{color:#d6336c;margin-left:2px}.priv{text-align:center;color:#8a7f73;font-size:12px;margin:2px 0 14px}",
+    ".consent{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:#4a3d33;margin:4px 0 12px;cursor:pointer;line-height:1.45}.consent input{margin-top:2px;width:16px;height:16px;flex:none;accent-color:#5a3a2e}",
     ".foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 28px;border-top:1px solid #eee6d8;background:#fcf9f3;flex:none}",
     ".back{background:none;border:0;cursor:pointer;color:#8a7f73;display:inline-flex;align-items:center;gap:6px;padding:8px 0;font-size:14px}.back:hover{color:#211a16}.back[hidden]{visibility:hidden;display:inline-flex}",
     ".step{margin-left:auto;color:#8a7f73;font-size:12.5px}",
@@ -143,7 +152,7 @@
   function fresh() {
     return {
       step: 0, errors: {}, sending: false, key: newKey(), done: false, firstName: "", bookingUrl: null, estimate: null, sendError: "",
-      v: { type: "", sqft: "", rooms: [], timeline: "", species: [], pattern: "", finish: "", name: "", phone: "", email: "", contact: "phone", notes: "", website: "" },
+      v: { type: "", sqft: "", rooms: [], timeline: "", species: [], pattern: "", finish: "", name: "", phone: "", email: "", contact: "phone", notes: "", website: "", consent: false },
     };
   }
   function newKey() {
@@ -197,6 +206,7 @@
           return '<button type="button" class="opt seg" data-act="contact" data-val="' + c[0] + '" aria-pressed="' + pressed(v.contact === c[0]) + '">' + c[1] + "</button>";
         }).join("") + "</div></div>" +
         '<div class="blk"><label class="lbl" for="sb-notes">Anything else? <small>(optional)</small></label><div class="field"><textarea id="sb-notes" data-in="notes" placeholder="Address, timeline, concerns, or anything else...">' + esc(v.notes) + "</textarea></div></div>" +
+        (consentText ? '<label class="consent"><input type="checkbox" data-check="consent"' + (v.consent ? " checked" : "") + '><span>' + esc(consentText) + "</span></label>" : "") +
         '<div class="hp" aria-hidden="true"><input data-in="website" tabindex="-1" autocomplete="off" value=""></div>' +
         '<p class="priv">Your information is private. We never share or sell customer data.</p>' +
         (S.sendError ? '<p class="msg" role="alert" style="text-align:center;margin-bottom:12px">' + esc(S.sendError) + "</p>" : "");
@@ -282,6 +292,7 @@
         submission_key: S.key, project_type: v.type, square_footage: v.sqft || undefined, rooms: v.rooms, timeline: v.timeline,
         species: v.species, pattern: v.pattern || undefined, finish: v.finish || undefined, full_name: v.name.trim(),
         phone: v.phone, email: v.email.trim(), preferred_contact: v.contact, notes: v.notes.trim() || undefined, website: v.website,
+        marketing_consent: !!(consentText && v.consent),
       }),
     })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
@@ -376,6 +387,10 @@
       }
       var m = wrap.querySelector(".msg");
       if (m && (act === "type" || act === "timeline")) m.remove();
+    });
+
+    wrap.addEventListener("change", function (ev) {
+      if (ev.target.getAttribute && ev.target.getAttribute("data-check") === "consent") S.v.consent = !!ev.target.checked;
     });
 
     wrap.addEventListener("input", function (ev) {

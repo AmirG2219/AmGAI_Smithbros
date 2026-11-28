@@ -4,6 +4,9 @@ import { sendRecordedEmail } from "@/lib/email/record";
 import { getCompany } from "@/lib/company";
 import { bookingReminderEmail } from "@/lib/email/templates";
 
+// Reminders go out once a day at this hour, in the client's own time zone (see /api/automation/lead-reminders).
+export const REMINDER_HOUR = 9;
+
 // Booking reminders for website leads who have not booked: one after 1 day, a last one after 3 days, then never again.
 // Fixed wording, no price, no AI. n8n only triggers this once a day; every rule lives here.
 

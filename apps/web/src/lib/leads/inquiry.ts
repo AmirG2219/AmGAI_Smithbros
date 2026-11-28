@@ -28,6 +28,8 @@ export type Inquiry = {
   finish: (typeof FINISHES)[number] | null;
   preferred_contact: (typeof CONTACT_METHODS)[number] | null;
   notes: string | null;
+  // The visitor ticked the (unticked by default) marketing consent box. Only an explicit true counts.
+  marketing_consent: boolean;
 };
 
 const str = (v: unknown, max: number) =>
@@ -97,6 +99,7 @@ export function parseInquiry(
       finish: pickOne(b.finish, FINISHES),
       preferred_contact: pickOne(b.preferred_contact, CONTACT_METHODS),
       notes: str(b.notes, 2000),
+      marketing_consent: b.marketing_consent === true,
     },
   };
 }

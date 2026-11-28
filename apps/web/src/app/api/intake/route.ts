@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { parseInquiry } from "@/lib/leads/inquiry";
+import { getCompany } from "@/lib/company";
+import { marketingConsentText } from "@/lib/leads/consent";
 import { processInquiry } from "@/lib/leads/process";
 
 // Public endpoint for the website's inquiry form.
@@ -17,7 +19,7 @@ function corsHeaders(origin: string | null): Record<string, string> {
   if (origin && allowed.includes(origin)) {
     return {
       "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       Vary: "Origin",
     };
@@ -38,6 +40,15 @@ export async function OPTIONS(req: NextRequest) {
     status: 204,
     headers: corsHeaders(req.headers.get("origin")),
   });
+}
+
+// What the form needs before it is filled in: the exact consent wording (so what is stored is what was shown).
+export async function GET(req: NextRequest) {
+  const co = await getCompany();
+  return NextResponse.json(
+    { company: co.name, marketing_consent_text: marketingConsentText(co) },
+    { headers: { ...corsHeaders(req.headers.get("origin")), "Cache-Control": "public, max-age=300" } },
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -66,7 +77,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return json({ error: parsed.error }, 400);
 
   try {
-    const result = await processInquiry(parsed.value);
+    const result = await processInquiry(parsed.value, undefined, { ip: ip === "unknown" ? null : ip, userAgent: req.headers.get("user-agent") });
     // Do not echo internal ids or scores to the public.
     return json(
       {
