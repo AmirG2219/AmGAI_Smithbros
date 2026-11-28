@@ -2,7 +2,8 @@
 
 import type { Brand } from "../brand-mark";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import Link from "next/link";
+import { KeyRound, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import type { NavCounts } from "@/lib/dashboard/overview";
 import type { HelpConfig } from "./help";
 import { Sidebar, usePageTitle } from "./nav";
@@ -91,7 +92,7 @@ export function AppShell({
       <aside
         className="sticky top-0 hidden h-dvh shrink-0 border-r border-white/10 bg-sidebar text-sidebar-fg transition-[width] duration-200 md:block w-[248px] md:collapsed:w-[70px]"
       >
-        <Sidebar brand={brand} help={help} counts={counts} />
+        <Sidebar brand={brand} role={user.role} help={help} counts={counts} />
       </aside>
 
       {drawer && (
@@ -110,7 +111,7 @@ export function AppShell({
             >
               <X size={18} />
             </button>
-            <Sidebar brand={brand} help={help} counts={counts} onNavigate={() => setDrawer(false)} />
+            <Sidebar brand={brand} role={user.role} help={help} counts={counts} onNavigate={() => setDrawer(false)} />
           </aside>
         </div>
       )}
@@ -180,6 +181,9 @@ function AccountMenu({ user, signOut }: { user: User; signOut: () => Promise<voi
             <p className="truncate text-sm">{user.name}</p>
             <p className="text-[10px] uppercase tracking-widest text-muted">{user.role}</p>
           </div>
+          <Link role="menuitem" href="/account/password" onClick={() => setOpen(false)} className="flex w-full items-center gap-2 rounded-lg border-t border-line px-3 py-2 text-left text-sm hover:bg-line/60">
+            <KeyRound size={15} /> Change password
+          </Link>
           <form action={signOut} className="border-t border-line pt-1.5">
             <button role="menuitem" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-line/60">
               <LogOut size={15} /> Sign out

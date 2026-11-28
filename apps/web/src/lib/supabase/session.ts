@@ -12,7 +12,7 @@ export const getUserId = cache(async (): Promise<string | null> => {
   return data?.claims?.sub ?? null;
 });
 
-export type Me = { id: string; display_name: string; role: "admin" | "support" };
+export type Me = { id: string; display_name: string; role: "owner" | "staff" };
 
 // The signed-in person's dashboard record. The database only returns it for an active user, so a deactivated
 // account gets null here and sees nothing.

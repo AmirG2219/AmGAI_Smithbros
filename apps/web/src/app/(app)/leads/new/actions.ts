@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { UserError, findOrCreateCustomer, type PossibleMatch } from "@/lib/agreements/build";
-import { requireAdmin } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { sourceLabel } from "@/lib/contacts/sources";
 import { missingDetails, parseManualLead, reviewReason } from "@/lib/leads/manual";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,7 +16,7 @@ const digits = (s: unknown) => String(s ?? "").replace(/\D/g, "");
 // Creates a lead entered by staff. Reuses the agreements customer rules (same email = same customer; a matching phone
 // asks staff to confirm). Nothing is scored, estimated or emailed: gaps are flagged for review instead of filled in.
 export async function createLeadAction(_prev: NewLeadState, formData: FormData): Promise<NewLeadState> {
-  const me = await requireAdmin();
+  const me = await requireMember();
   const input = Object.fromEntries(formData);
   const db = createAdminClient();
 

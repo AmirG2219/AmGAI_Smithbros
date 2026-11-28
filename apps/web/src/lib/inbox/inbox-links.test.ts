@@ -162,7 +162,7 @@ test("a customer's email is never linked to a project by guessing, not even when
   assert.doesNotMatch(read("assistant/inbound.ts"), /project_id: contact/);
   // Only a person links a conversation to a project, and only to that customer's own project.
   const actions = read("../app/(app)/inbox/actions.ts");
-  assert.match(actions, /export async function linkProject[\s\S]*?await requireAdmin\(\)[\s\S]*?p\.contact_id !== e\.contact_id/);
+  assert.match(actions, /export async function linkProject[\s\S]*?await requireMember\(\)[\s\S]*?p\.contact_id !== e\.contact_id/);
   assert.doesNotMatch(read("../app/(app)/leads/[id]/page.tsx"), /inbox_emails|loadProjectConversations/);
 });
 
@@ -315,10 +315,10 @@ test("every sender of customer email (leads, consultations, estimates, agreement
 test("Inbox reads and writes are admin-only on the server: actions require an admin, the attachment route uses row security, and the table is admin-read-only", () => {
   const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
   const actions = read("app/(app)/inbox/actions.ts");
-  // Each exported action calls requireAdmin before anything else (getThread and followUp only delegate to actions that do).
+  // Each exported action calls requireMember before anything else (getThread and followUp only delegate to actions that do).
   const chunks = actions.split("export async function ").slice(1).filter((c) => !c.startsWith("getThread") && !c.startsWith("followUp"));
   assert.ok(chunks.length >= 8);
-  for (const c of chunks) assert.match(c.slice(c.indexOf("{"), c.indexOf("{") + 120), /await requireAdmin\(\)/, c.slice(0, 30));
+  for (const c of chunks) assert.match(c.slice(c.indexOf("{"), c.indexOf("{") + 120), /await requireMember\(\)/, c.slice(0, 30));
 
   const attach = read("app/api/inbox/attachments/[id]/route.ts");
   assert.match(attach, /await createClient\(\)\)\s*\.from\("message_attachments"\)/);

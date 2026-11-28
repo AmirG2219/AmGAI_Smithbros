@@ -2,7 +2,7 @@
 
 import { replyToAddress, replyToConfigured } from "@/lib/email/reply-to";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { sendRecordedEmail } from "@/lib/email/record";
 import { emailEnabled } from "@/lib/email/resend";
 import { HARD_RULES, isStage, loadPlaybook, mission } from "@/lib/assistant/playbook";
@@ -19,7 +19,7 @@ const back = (leadId: string, subject: string, body: string, extra: Record<strin
   redirect(`/leads/${leadId}/email?${new URLSearchParams({ subject, body, ...extra })}`);
 
 export async function draftEmailAction(leadId: string, formData: FormData) {
-  await requireAdmin();
+  await requireMember();
   const goal = text(formData, "goal", 500);
   const subject = text(formData, "subject", 200);
   const body = text(formData, "body", 5000);
@@ -40,7 +40,7 @@ export async function draftEmailAction(leadId: string, formData: FormData) {
 }
 
 export async function sendEmailAction(leadId: string, formData: FormData) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   const subject = text(formData, "subject", 200);
   const body = text(formData, "body", 5000);
   const sendKey = text(formData, "send_key", 80) || crypto.randomUUID();

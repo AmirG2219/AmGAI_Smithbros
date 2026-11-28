@@ -253,6 +253,18 @@ ${list}
   return { subject, html, text };
 }
 
+// An invitation to join the company's dashboard. The link signs them in once so they can set their own password.
+export function teamInviteEmail(co: Company, i: { name: string; inviter: string; url: string }) {
+  const subject = `${i.inviter} invited you to the ${co.shortName} dashboard`;
+  const html = shell(co, `
+<p>Hi ${esc(i.name.split(/\s+/)[0] || i.name)},</p>
+<p>${esc(i.inviter)} has added you to the ${esc(co.name)} dashboard, where the team handles leads, emails and agreements.</p>
+${button(co, i.url, "Accept and set your password")}
+<p style="color:#8a7b6c;font-size:13px">The link works once and expires after a while. If it has stopped working, ask ${esc(i.inviter)} to send a new one.</p>`);
+  const text = `Hi ${i.name},\n\n${i.inviter} has added you to the ${co.name} dashboard.\n\nAccept and set your password: ${i.url}\n\nThe link works once and expires after a while. If it has stopped working, ask ${i.inviter} to send a new one.`;
+  return { subject, html, text };
+}
+
 // A one-to-one email written by staff: plain paragraphs in the brand frame, with a signature.
 export function plainEmail(co: Company, args: { subject: string; body: string; signature: string }) {
   const paragraphs = args.body

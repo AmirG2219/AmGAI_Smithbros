@@ -482,7 +482,7 @@ test("the send action passes the form's attempt key and confirmation, requires a
   const { readFileSync } = await import("node:fs");
   const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
   const actions = read("app/(app)/agreements/actions.ts");
-  assert.match(actions, /export async function sendAction[\s\S]*await requireAdmin\(\)/);
+  assert.match(actions, /export async function sendAction[\s\S]*await requireMember\(\)/);
   assert.match(actions, /attemptKey: str\(formData, "send_key"\)/);
   assert.match(actions, /confirmedNotSent: formData\.get\("confirm_resend"\) === "on"/);
   const page = read("app/(app)/agreements/[id]/page.tsx");

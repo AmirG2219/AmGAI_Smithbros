@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { MANUAL_SOURCES } from "@/lib/contacts/sources";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -11,7 +11,7 @@ const text = (f: FormData, k: string, max: number) => {
 };
 
 export async function createContact(_prev: { error?: string } | null, formData: FormData): Promise<{ error?: string }> {
-  await requireAdmin();
+  await requireMember();
   const fail = (error: string) => ({ error });
 
   const first_name = text(formData, "first_name", 100);

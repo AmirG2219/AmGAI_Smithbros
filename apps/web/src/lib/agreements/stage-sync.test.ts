@@ -135,12 +135,13 @@ test("stages only move forward: later or terminal stages are left alone", async 
 });
 
 // Scenario 9: unauthorized changes.
-test("every agreement server action and the signed-upload route require an admin; none sets the stage directly", () => {
+test("every agreement server action and the signed-upload route require a signed-in team member; none sets the stage directly", () => {
   const actions = readFileSync(new URL("../../app/(app)/agreements/actions.ts", import.meta.url), "utf8");
   const exported = actions.match(/export async function \w+/g) ?? [];
-  const guarded = actions.match(/await requireAdmin\(\)/g) ?? [];
-  assert.equal(guarded.length, exported.length, "each exported server action calls requireAdmin");
+  const guarded = actions.match(/await requireMember\(\)/g) ?? [];
+  assert.equal(guarded.length, exported.length, "each exported server action calls requireMember");
   const signed = readFileSync(new URL("../../app/api/agreements/[id]/signed/route.ts", import.meta.url), "utf8");
-  assert.match(signed, /me\.role !== "admin"[\s\S]*401/);
+  // getMe() returns a row only for an active team member (row security), so "no row" means "not allowed".
+  assert.match(signed, /const me = await getMe\(\);\s*if \(!me\) return new NextResponse\("Unauthorized", \{ status: 401 \}\)/);
   assert.doesNotMatch(actions, /stage/);
 });

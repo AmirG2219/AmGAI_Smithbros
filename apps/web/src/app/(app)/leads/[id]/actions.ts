@@ -3,7 +3,7 @@
 import { customerEmailReady, replyToAddress } from "@/lib/email/reply-to";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { sendRecordedEmail } from "@/lib/email/record";
 import { emailEnabled } from "@/lib/email/resend";
 import { calendarLinks, icsFile } from "@/lib/email/calendar";
@@ -15,7 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { zonedToUtc } from "@/lib/timezone";
 
 export async function scheduleConsultation(projectId: string, formData: FormData) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   const db = createAdminClient();
   const back = (notice: string) => redirect(`/leads/${projectId}?notice=${notice}`);
 
@@ -127,7 +127,7 @@ export async function scheduleConsultation(projectId: string, formData: FormData
 }
 
 export async function cancelConsultation(projectId: string, appointmentId: string) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   const db = createAdminClient();
 
   const { data: appt } = await db
@@ -179,7 +179,7 @@ export async function cancelConsultation(projectId: string, appointmentId: strin
 // Staff confirm they have looked at a flagged lead. This only changes the review status: it never fills in missing
 // details or edits the customer. The note and what was still missing are kept on the timeline.
 export async function markReviewed(projectId: string, formData: FormData) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   const db = createAdminClient();
   const note = String(formData.get("note") ?? "").trim().slice(0, 500);
 
@@ -218,7 +218,7 @@ export async function markReviewed(projectId: string, formData: FormData) {
 // Sends (or re-sends after a failure) the preliminary estimate that was approved automatically at intake. It can only ever
 // send that exact approved revision; the checks and the demo-mode recipient guard live in sendEstimateForProject.
 export async function sendEstimateAction(projectId: string, estimateId: string) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   const db = createAdminClient();
   let notice: string;
   try {

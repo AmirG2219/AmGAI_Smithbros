@@ -22,7 +22,7 @@ export default async function AppLayout({
   const help = supportConfig();
   if (!me) redirect("/login");
 
-  if (!me || me.role !== "admin") {
+  if (!me || (me.role !== "owner" && me.role !== "staff")) {
     return (
       <main className="p-10">
         <p>This account has no dashboard access.</p>

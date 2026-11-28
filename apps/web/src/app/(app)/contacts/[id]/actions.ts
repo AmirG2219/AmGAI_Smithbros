@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { SOURCE_LABELS } from "@/lib/contacts/sources";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -13,7 +13,7 @@ const text = (f: FormData, k: string, max: number) => {
 
 // Changes a client's details. The email must stay unique across clients.
 export async function updateClient(id: string, formData: FormData) {
-  await requireAdmin();
+  await requireMember();
   const back = (notice: string) => redirect(`/contacts/${id}?notice=${notice}`);
 
   const first_name = text(formData, "first_name", 100);
@@ -47,7 +47,7 @@ export async function updateClient(id: string, formData: FormData) {
 }
 
 export async function saveClientNotes(id: string, formData: FormData) {
-  await requireAdmin();
+  await requireMember();
   const { error } = await createAdminClient().from("contacts").update({ notes: text(formData, "notes", 4000) }).eq("id", id);
   if (error) {
     console.error("[clients] notes failed:", error);

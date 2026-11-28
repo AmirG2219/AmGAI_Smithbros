@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark, type Brand } from "../brand-mark";
-import { BookUser, FileStack, LayoutGrid, Mail, Users } from "lucide-react";
+import { BookUser, FileStack, LayoutGrid, Mail, UserCog, Users } from "lucide-react";
 import type { NavCounts } from "@/lib/dashboard/overview";
 import { HelpButton, type HelpConfig } from "./help";
 import { navActive, navIdle, navLabel, navLink, navTip } from "./nav-style";
@@ -14,6 +14,8 @@ type Item = {
   Icon: typeof LayoutGrid;
   // Other paths that belong to this item, so it stays highlighted on its sub-pages
   also?: string[];
+  // Shown to owners only (the page itself also checks).
+  ownerOnly?: boolean;
 };
 
 export const items: Item[] = [
@@ -22,6 +24,7 @@ export const items: Item[] = [
   { href: "/inbox", label: "Inbox", Icon: Mail },
   { href: "/agreements", label: "Agreements", Icon: FileStack, also: ["/documents", "/contracts"] },
   { href: "/contacts", label: "Contacts", Icon: BookUser },
+  { href: "/team", label: "Team", Icon: UserCog, ownerOnly: true },
 ];
 
 function matches(path: string, i: Item) {
@@ -38,7 +41,7 @@ export function usePageTitle() {
 const badgeKey: Record<string, keyof NavCounts> = { "/leads": "leads", "/inbox": "inbox", "/agreements": "agreements" };
 const badgeNote: Record<string, string> = { "/leads": "to review", "/inbox": "need a reply", "/agreements": "to action" };
 
-export function Sidebar({ brand, help, counts, onNavigate }: { brand: Brand; help: HelpConfig | null; counts: NavCounts | null; onNavigate?: () => void }) {
+export function Sidebar({ brand, role, help, counts, onNavigate }: { brand: Brand; role: string; help: HelpConfig | null; counts: NavCounts | null; onNavigate?: () => void }) {
   const path = usePathname();
   return (
     <div className="flex h-full flex-col px-3 py-4">
@@ -47,7 +50,7 @@ export function Sidebar({ brand, help, counts, onNavigate }: { brand: Brand; hel
         <p className="text-[9px] uppercase tracking-[0.3em] text-gold md:collapsed:sr-only">Command Centre</p>
       </div>
       <nav aria-label="Main" className="flex flex-col gap-1">
-        {items.map((i) => {
+        {items.filter((i) => !i.ownerOnly || role === "owner").map((i) => {
           const active = matches(path, i);
           const n = (badgeKey[i.href] && counts?.[badgeKey[i.href]]) || 0;
           const note = n ? `${n} ${badgeNote[i.href]}` : "";

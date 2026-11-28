@@ -53,7 +53,9 @@ export default async function LoginPage({
         />
         {error && (
           <p className="mb-4 text-sm text-red-700">
-            Sign-in failed. Check your email and password.
+            {error === "link"
+              ? "That sign-in link has expired or was already used. Ask the owner to send a new one."
+              : "Sign-in failed. Check your email and password."}
           </p>
         )}
         <button

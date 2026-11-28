@@ -210,5 +210,5 @@ test("intake sends a priced estimate or a no-price acknowledgment, never a final
 test("sending an estimate by hand requires an authorized admin", () => {
   const actions = src("../../app/(app)/leads/[id]/actions.ts");
   const body = actions.slice(actions.indexOf("export async function sendEstimateAction"));
-  assert.match(body.slice(0, 200), /await requireAdmin\(\)/);
+  assert.match(body.slice(0, 200), /await requireMember\(\)/);
 });

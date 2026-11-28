@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   UserError,
@@ -40,7 +40,7 @@ async function run(back: string, step: () => Promise<string | void>): Promise<ne
 }
 
 export async function createDraftsAction(formData: FormData) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   const p = readAgreementForm(formData);
   const back = `/agreements/new?customer=${p.customer}&project=${p.project}&docs=${p.docsKey}`;
   await run(back, async () => `/agreements/${(await createFrom(me.id, p))[0]}?notice=drafted`);
@@ -56,7 +56,7 @@ export type ReviewState = { error: string } | { error?: undefined; review: Revie
 
 // Final review: the server re-checks everything and sends back what would be created. Nothing is saved.
 export async function reviewAction(_prev: ReviewState, formData: FormData): Promise<ReviewState> {
-  await requireAdmin();
+  await requireMember();
   try {
     return { review: (await prepareReview(createAdminClient(), readAgreementForm(formData))).review };
   } catch (e) {
@@ -68,7 +68,7 @@ export async function reviewAction(_prev: ReviewState, formData: FormData): Prom
 
 // Generate from the review. Errors come back to the review so nothing typed is lost.
 export async function generateAgreementsAction(_prev: { error: string } | null, formData: FormData): Promise<{ error: string } | null> {
-  const me = await requireAdmin();
+  const me = await requireMember();
   let dest: string;
   try {
     dest = `/agreements/${(await createFrom(me.id, readAgreementForm(formData)))[0]}?notice=drafted`;
@@ -86,7 +86,7 @@ export type CustomerFormState = { error?: string; matches?: PossibleMatch[] } | 
 // An email already on file means the same customer. A phone number already on file only MIGHT be, so staff are asked to
 // choose (use that customer, or add a separate one) rather than having one picked for them.
 export async function createCustomerAction(_prev: CustomerFormState, formData: FormData): Promise<CustomerFormState> {
-  await requireAdmin();
+  await requireMember();
   let dest: string;
   try {
     const r = await findOrCreateCustomer(createAdminClient(), Object.fromEntries(formData), { confirmNew: formData.get("confirm_new") === "1" });
@@ -102,7 +102,7 @@ export async function createCustomerAction(_prev: CustomerFormState, formData: F
 
 // Step 2 inline form: add a project for the customer (no website inquiry needed).
 export async function createProjectAction(customerId: string, formData: FormData) {
-  await requireAdmin();
+  await requireMember();
   if (!/^[0-9a-f-]{36}$/i.test(customerId)) redirect("/agreements/new");
   const base = `/agreements/new?customer=${customerId}`;
   await run(base, async () => {
@@ -115,7 +115,7 @@ export type ProjectFormState = { error: string } | null;
 
 // Step 2 inline form (client): errors come back to the form so what was typed is kept.
 export async function createProjectFormAction(customerId: string, _prev: ProjectFormState, formData: FormData): Promise<ProjectFormState> {
-  await requireAdmin();
+  await requireMember();
   if (!/^[0-9a-f-]{36}$/i.test(customerId)) redirect("/agreements/new");
   let id: string;
   try {
@@ -130,7 +130,7 @@ export async function createProjectFormAction(customerId: string, _prev: Project
 }
 
 export async function updateDraftAction(id: string, formData: FormData) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   await run(`/agreements/${id}/edit`, async () => {
     await updateDraft(createAdminClient(), me.id, id, readInputs(formData));
     return `/agreements/${id}?notice=saved`;
@@ -138,7 +138,7 @@ export async function updateDraftAction(id: string, formData: FormData) {
 }
 
 export async function generateAction(id: string) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   await run(`/agreements/${id}`, async () => {
     await generateDocument(createAdminClient(), me.id, id);
     return `/agreements/${id}?notice=generated`;
@@ -146,12 +146,12 @@ export async function generateAction(id: string) {
 }
 
 export async function reviseAction(id: string) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   await run(`/agreements/${id}`, async () => `/agreements/${await reviseAgreement(createAdminClient(), me.id, id)}/edit?notice=revision`);
 }
 
 export async function cancelAction(id: string) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   await run(`/agreements/${id}`, async () => {
     await cancelAgreement(createAdminClient(), me.id, id);
     return `/agreements/${id}?notice=cancelled`;
@@ -159,7 +159,7 @@ export async function cancelAction(id: string) {
 }
 
 export async function verifyAction(id: string, formData: FormData) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   await run(`/agreements/${id}`, async () => {
     if (formData.get("confirm") !== "on") throw new UserError("Tick the box to confirm you have reviewed the signed copy.");
     await verifySigned(createAdminClient(), me.id, id, str(formData, "note"));
@@ -169,7 +169,7 @@ export async function verifyAction(id: string, formData: FormData) {
 
 // Sends this document, and optionally its sibling from the same project, in one email. Also used for reminders.
 export async function sendAction(id: string, reminder: boolean, formData: FormData) {
-  const me = await requireAdmin();
+  const me = await requireMember();
   const ids = [id, ...formData.getAll("also").map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x))];
   const back = `/agreements/${id}`;
   let outcome: string;
@@ -193,7 +193,7 @@ export async function sendAction(id: string, reminder: boolean, formData: FormDa
 
 // A time-limited link to the PDF in private storage, to copy and share. Never a public file.
 export async function secureLinkAction(documentId: string): Promise<{ url?: string; error?: string }> {
-  await requireAdmin();
+  await requireMember();
   const db = createAdminClient();
   const { data: d } = await db.from("agreement_documents").select("storage_path").eq("id", documentId).maybeSingle();
   if (!d) return { error: "Document not found." };

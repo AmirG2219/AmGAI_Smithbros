@@ -9,7 +9,7 @@ import { recordSignedReturn } from "@/lib/agreements/review";
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const me = await getMe();
-  if (!me || me.role !== "admin") return new NextResponse("Unauthorized", { status: 401 });
+  if (!me) return new NextResponse("Unauthorized", { status: 401 });
 
   const back = (q: string) => NextResponse.redirect(new URL(`/agreements/${id}?${q}`, req.url), 303);
   try {

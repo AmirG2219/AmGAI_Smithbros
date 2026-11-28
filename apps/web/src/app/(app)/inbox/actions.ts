@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { requireAdmin } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { createOrRefreshDraft } from "@/lib/assistant/drafts";
 import { gmailSendConfigured, sendApprovedDraft } from "@/lib/assistant/send";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -20,7 +20,7 @@ async function readDraft(db: SupabaseClient, id: string): Promise<DraftT | null>
 
 // Opens an email that is not already on the page (for example from the Waiting tab): the email, its conversation and drafts.
 export async function getPanel(id: string): Promise<PanelData | null> {
-  await requireAdmin();
+  await requireMember();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const supabase = await createClient();
   const { data } = await supabase.rpc("email_panel", { p_id: id });
@@ -38,7 +38,7 @@ export async function getThread(id: string): Promise<PanelData["thread"]> {
 // Makes sure a draft reply is waiting, so the owner starts from a draft, not a blank page.
 // Safe to call twice; it never replaces a draft that exists or an email that already has a sent reply.
 export async function ensureDraft(emailId: string): Promise<ActionResult> {
-  await requireAdmin();
+  await requireMember();
   const db = createAdminClient();
   try {
     const { data: e } = await db.from("messages").select("direction, status, needs_reply").eq("id", emailId).maybeSingle();
@@ -58,7 +58,7 @@ export async function ensureDraft(emailId: string): Promise<ActionResult> {
 
 // Writes (or rewrites) the reply, optionally following an instruction. `blank` gives an empty draft to write by hand.
 export async function writeDraft(emailId: string, instruction: string, blank = false): Promise<ActionResult> {
-  await requireAdmin();
+  await requireMember();
   const db = createAdminClient();
   try {
     const { draftId } = await createOrRefreshDraft(db, emailId, text(instruction, 500) || undefined, { blank });
@@ -78,7 +78,7 @@ export async function followUp(emailId: string, daysWaiting: number): Promise<Ac
 }
 
 export async function saveDraft(draftId: string, subject: string, body: string): Promise<ActionResult> {
-  await requireAdmin();
+  await requireMember();
   const { error } = await createAdminClient()
     .from("email_drafts")
     .update({ subject: text(subject, 300), body_text: text(body, 20000), status: "draft", approved_by: null, approved_at: null })
@@ -89,7 +89,7 @@ export async function saveDraft(draftId: string, subject: string, body: string):
 
 // Approval is the only way a reply leaves. Edits are saved first, so what is sent is what was approved.
 export async function sendDraft(draftId: string, subject: string, body: string): Promise<ActionResult> {
-  const me = await requireAdmin();
+  const me = await requireMember();
   // Nothing is approved or "queued" while sending is unavailable; the draft just stays a draft.
   if (!gmailSendConfigured()) return { ok: false, notice: "not-connected" };
   const db = createAdminClient();
@@ -115,14 +115,14 @@ export async function sendDraft(draftId: string, subject: string, body: string):
 }
 
 export async function discardDraft(draftId: string): Promise<ActionResult> {
-  await requireAdmin();
+  await requireMember();
   await createAdminClient().from("email_drafts").update({ status: "rejected" }).eq("id", draftId).in("status", OPEN_DRAFT);
   return { ok: true, notice: "rejected" };
 }
 
 // open <-> handled <-> archived. "handled_at" is set exactly when the email is not open.
 export async function setEmailStatus(id: string, status: "open" | "handled" | "archived"): Promise<ActionResult> {
-  const me = await requireAdmin();
+  const me = await requireMember();
   const { error } = await createAdminClient()
     .from("messages")
     .update(
@@ -136,14 +136,14 @@ export async function setEmailStatus(id: string, status: "open" | "handled" | "a
 
 // Marks an email as read once it has been opened.
 export async function markRead(id: string): Promise<void> {
-  await requireAdmin();
+  await requireMember();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return;
   await createAdminClient().from("messages").update({ read_at: new Date().toISOString() }).eq("id", id).is("read_at", null);
 }
 
 // A cheap check for new mail: the newest arrival and how many unread emails there are.
 export async function mailPulse(): Promise<{ latest: string | null; unread: number }> {
-  await requireAdmin();
+  await requireMember();
   const supabase = await createClient();
   const [newest, unread] = await Promise.all([
     supabase.from("messages").select("occurred_at").eq("direction", "inbound").order("occurred_at", { ascending: false }).limit(1),
@@ -154,7 +154,7 @@ export async function mailPulse(): Promise<{ latest: string | null; unread: numb
 
 // The customer and project an email belongs to, for the card beside the conversation.
 export async function getLinks(emailId: string): Promise<LinkInfo> {
-  await requireAdmin();
+  await requireMember();
   const none: LinkInfo = { contact: null, project: null };
   if (!/^[0-9a-f-]{36}$/i.test(emailId)) return none;
   const supabase = await createClient();
@@ -173,7 +173,7 @@ export async function getLinks(emailId: string): Promise<LinkInfo> {
 // Staff linked this email's conversation to one of the customer's projects (decision AI-4). Done once, by a person:
 // the AI then knows the customer's stage. The project must belong to the same customer.
 export async function linkProject(emailId: string, projectId: string): Promise<{ ok: boolean; error?: string; links?: LinkInfo }> {
-  const me = await requireAdmin();
+  const me = await requireMember();
   const uuid = /^[0-9a-f-]{36}$/i;
   if (!uuid.test(emailId) || !uuid.test(projectId)) return { ok: false, error: "That didn't work. Please try again." };
   const db = createAdminClient();
@@ -200,7 +200,7 @@ export async function linkProject(emailId: string, projectId: string): Promise<{
 // Staff pressed "Create contact" for an unknown sender. Nothing here runs unless a person asks for it.
 // If the address already belongs to a client, the email is linked to that client instead of making a duplicate.
 export async function createContactFromEmail(emailId: string, firstName: string, lastName: string): Promise<{ ok: boolean; error?: string; links?: LinkInfo }> {
-  await requireAdmin();
+  await requireMember();
   if (!/^[0-9a-f-]{36}$/i.test(emailId)) return { ok: false, error: "That didn't work. Please try again." };
   const first = text(firstName, 100);
   if (!first) return { ok: false, error: "Enter a first name." };
