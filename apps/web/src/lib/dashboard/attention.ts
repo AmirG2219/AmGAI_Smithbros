@@ -25,12 +25,12 @@ export async function loadAttention(db: SupabaseClient): Promise<Attention> {
 
   const [emails, appts, waiting, unbooked] = await Promise.all([
     db
-      .from("inbox_emails")
+      .from("messages")
       .select("id, from_name, from_address, subject, priority")
       .eq("direction", "inbound")
       .eq("status", "open")
       .or("needs_reply.is.null,needs_reply.eq.true")
-      .order("received_at", { ascending: false })
+      .order("occurred_at", { ascending: false })
       .limit(40),
     db
       .from("appointments")

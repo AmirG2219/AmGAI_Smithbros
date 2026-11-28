@@ -17,7 +17,7 @@ export type MsgT = {
   from_address: string;
   from_name: string | null;
   body_text: string;
-  received_at: string;
+  occurred_at: string;
 };
 
 export type AttachT = { id: string; filename: string; content_type: string; size_bytes: number; stored?: boolean };
@@ -31,9 +31,10 @@ export type EmailT = {
   to_addresses?: string[] | null;
   subject: string;
   body_text: string;
-  received_at: string;
+  occurred_at: string;
   read_at: string | null;
   body_html?: string | null;
+  conversation_id: string;
   provider_thread_id: string | null;
   analysis_status: string;
   category: string | null;
@@ -45,7 +46,7 @@ export type EmailT = {
   project_id: string | null;
   contacts: { id: string; first_name: string; last_name: string | null } | null;
   email_drafts: DraftT[];
-  inbox_attachments: AttachT[];
+  message_attachments: AttachT[];
 };
 
 export type WaitingT = { emailId: string; name: string; subject: string; daysWaiting: number };

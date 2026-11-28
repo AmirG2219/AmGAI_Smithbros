@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { explicitProjectId, groupConversations, loadContactConversations, withoutInferredProjects } from "./links";
 import { parseInbound, storeInboundEmail } from "../assistant/inbound";
-import { customerEmailReady, replyToAddress, replyToConfigured } from "../email/reply-to";
+import { conversationFromRecipients, customerEmailReady, replyToAddress, replyToConfigured, threadReplyTo } from "../email/reply-to";
 import { sendBlockers } from "../agreements/send";
 import { sendRecordedEmail } from "../email/record";
 
@@ -12,9 +12,15 @@ import { sendRecordedEmail } from "../email/record";
 type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
 
-// In-memory stand-in for Supabase: only the calls these modules make. Enforces the unique (provider, provider_message_id) key.
+// In-memory stand-in for Supabase: only the calls these modules make. Enforces the unique keys on
+// messages (provider, provider_message_id) and conversations (provider_thread_id), and serves the mail_messages view.
 function fakeDb(seed: Tables) {
-  const t: Tables = { contacts: [], projects: [], inbox_emails: [], inbox_attachments: [], settings: [], conversations: [], messages: [], message_deliveries: [], ...seed };
+  const t: Tables = { contacts: [], projects: [], settings: [], conversations: [], messages: [], message_deliveries: [], message_attachments: [], ...seed };
+  const view = () =>
+    t.messages.map((m) => {
+      const c = t.conversations.find((x) => x.id === m.conversation_id) ?? ({} as Row);
+      return { ...m, contact_id: c.contact_id ?? null, project_id: c.project_id ?? null, provider_thread_id: c.provider_thread_id ?? null };
+    });
   const from = (table: string) => {
     let op: "select" | "update" | "insert" = "select";
     let patch: Row = {};
@@ -35,13 +41,15 @@ function fakeDb(seed: Tables) {
     };
     async function run(): Promise<{ data?: Row[]; error?: { message: string; code?: string } }> {
       if (op === "insert") {
-        if (table === "inbox_emails" && ins.some((r) => t.inbox_emails.some((x) => x.provider === r.provider && x.provider_message_id === r.provider_message_id)))
+        if (table === "messages" && ins.some((r) => r.provider_message_id && t.messages.some((x) => x.provider === r.provider && x.provider_message_id === r.provider_message_id)))
+          return { error: { message: "duplicate key", code: "23505" } };
+        if (table === "conversations" && ins.some((r) => r.provider_thread_id && t.conversations.some((x) => x.provider_thread_id === r.provider_thread_id)))
           return { error: { message: "duplicate key", code: "23505" } };
         const made = ins.map((r) => ({ id: `${table}-${t[table].length + 1}`, ...r }));
         t[table].push(...made);
         return { data: made };
       }
-      let hit = t[table].filter((r) => filters.every((f) => f(r)));
+      let hit: Row[] = (table === "mail_messages" ? view() : t[table]).filter((r) => filters.every((f) => f(r)));
       if (op === "update") {
         for (const r of hit) Object.assign(r, patch);
         return { data: hit };
@@ -67,23 +75,23 @@ const mail = (over: Record<string, unknown> = {}) => {
 test("a customer with ONE project who emails about something else is linked to the contact, never to that project", async () => {
   const { db, t } = fakeDb({ contacts: [ann], projects: [proj("p1", "c-ann")] });
   await storeInboundEmail(db, mail({ subject: "Question about my invoice from another job" }));
-  assert.equal(t.inbox_emails[0].contact_id, "c-ann");
-  assert.equal(t.inbox_emails[0].project_id, null);
+  assert.equal(t.conversations[0].contact_id, "c-ann");
+  assert.equal(t.conversations[0].project_id ?? null, null);
 });
 
 test("a customer with several projects: linked to the contact, no project is guessed", async () => {
   const { db, t } = fakeDb({ contacts: [ann], projects: [proj("p1", "c-ann", "2026-01-01T00:00:00Z"), proj("p2", "c-ann", "2026-06-01T00:00:00Z")] });
   await storeInboundEmail(db, mail());
-  assert.equal(t.inbox_emails[0].contact_id, "c-ann");
-  assert.equal(t.inbox_emails[0].project_id, null);
+  assert.equal(t.conversations[0].contact_id, "c-ann");
+  assert.equal(t.conversations[0].project_id ?? null, null);
 });
 
 test("unknown senders, suppliers and company mail stay ordinary Inbox messages: no contact or project is created or linked", async () => {
   const { db, t } = fakeDb({ contacts: [ann], projects: [proj("p1", "c-ann")] });
   await storeInboundEmail(db, mail({ provider_message_id: "m2", from_address: "sales@supplier.example" }));
   await storeInboundEmail(db, mail({ provider_message_id: "m3", from_address: "staff@smithbros.example" }));
-  assert.equal(t.inbox_emails.length, 2);
-  assert.ok(t.inbox_emails.every((e) => e.contact_id === null && e.project_id === null));
+  assert.equal(t.messages.length, 2);
+  assert.ok(t.conversations.every((c) => c.contact_id === null && (c.project_id ?? null) === null));
   assert.equal(t.contacts.length, 1);
   assert.equal(t.projects.length, 1);
 });
@@ -94,7 +102,50 @@ test("the same message delivered twice is stored once", async () => {
   const second = await storeInboundEmail(db, mail());
   assert.equal(first.duplicate, false);
   assert.equal(second.duplicate, true);
-  assert.equal(t.inbox_emails.length, 1);
+  assert.equal(t.messages.length, 1);
+});
+
+// ---- Threading ----
+
+test("the n8n recipient list (an array in `to`) is kept", () => {
+  assert.deepEqual(mail({ to: ["Shop <Shop+c-1@Example.com>", "b@example.com"] }).to_addresses, ["shop+c-1@example.com", "b@example.com"]);
+});
+
+test("our emails ask for replies at the inbox plus the conversation, and only our own inbox address is read back", () => {
+  const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  assert.equal(threadReplyTo("shop@example.com", id), `shop+c-${id}@example.com`);
+  assert.equal(threadReplyTo("shop+x@example.com", id), "shop+x@example.com", "an address that already has a tag is left alone");
+  const env = { INBOX_ADDRESS: "shop@example.com" };
+  assert.equal(conversationFromRecipients([`Shop+c-${id}@Example.com`], env), id);
+  assert.equal(conversationFromRecipients([`other+c-${id}@example.com`], env), null, "someone else's address is not trusted");
+  assert.equal(conversationFromRecipients(["shop@example.com"], env), null);
+  assert.equal(conversationFromRecipients([`shop+c-${id}@example.com`], {}), null);
+});
+
+test("a reply to one of our emails joins that email's conversation, and later mail in the same Gmail thread follows it", async () => {
+  const before = process.env.INBOX_ADDRESS;
+  process.env.INBOX_ADDRESS = "shop@example.com";
+  try {
+    const conv = { id: "0f8fad5b-d9cb-469f-a165-70867728950e", contact_id: "c-ann", project_id: "p1", channel: "email", provider_thread_id: null };
+    const { db, t } = fakeDb({ contacts: [ann], conversations: [conv] });
+    await storeInboundEmail(db, mail({ provider_message_id: "r1", provider_thread_id: "T9", to: [`shop+c-${conv.id}@example.com`] }));
+    await storeInboundEmail(db, mail({ provider_message_id: "r2", provider_thread_id: "T9", to: ["shop@example.com"] }));
+    assert.equal(t.conversations.length, 1, "no new conversation");
+    assert.deepEqual(t.messages.map((m) => m.conversation_id), [conv.id, conv.id]);
+    assert.equal(t.conversations[0].provider_thread_id, "T9", "the Gmail thread is remembered");
+    assert.equal(t.conversations[0].project_id, "p1", "the conversation keeps its project");
+  } finally {
+    if (before === undefined) delete process.env.INBOX_ADDRESS;
+    else process.env.INBOX_ADDRESS = before;
+  }
+});
+
+test("an email in a new thread starts a new conversation; an unknown sender's conversation has no contact", async () => {
+  const { db, t } = fakeDb({ contacts: [ann] });
+  await storeInboundEmail(db, mail({ provider_message_id: "a1", provider_thread_id: "TA" }));
+  await storeInboundEmail(db, mail({ provider_message_id: "b1", provider_thread_id: "TB", from_address: "new@example.com" }));
+  assert.equal(t.conversations.length, 2);
+  assert.deepEqual(t.conversations.map((c) => c.contact_id), ["c-ann", null]);
 });
 
 test("a stored project id is never treated as an explicit link: old guesses and single-project guesses look the same", () => {
@@ -124,25 +175,31 @@ test("the project-facing code paths ignore stored project ids (Inbox card, AI dr
   assert.doesNotMatch(read("../app/(app)/leads/[id]/page.tsx"), /inbox_emails|loadProjectConversations/);
 });
 
-const inboxRow = (id: string, contact_id: string | null, project_id: string | null, over: Row = {}) => ({
-  id, contact_id, project_id, direction: "inbound", subject: `s-${id}`, received_at: `2026-10-0${id.slice(-1)}T10:00:00Z`, provider_thread_id: null, status: "open", ...over,
+const msgRow = (id: string, conversation_id: string) => ({
+  id, conversation_id, direction: "inbound", subject: `s-${id}`, occurred_at: `2026-10-0${id.slice(-1)}T10:00:00Z`, status: "open",
 });
 
 test("a contact page lists that contact's conversations only, each opening the original in the Inbox", async () => {
   const { db } = fakeDb({
     projects: [proj("p1", "c-ann"), proj("p2", "c-ann")],
-    inbox_emails: [inboxRow("e1", "c-ann", null), inboxRow("e2", "c-bob", null), inboxRow("e3", null, null), inboxRow("e4", "c-ann", "p1")],
+    conversations: [
+      { id: "k1", contact_id: "c-ann", project_id: null },
+      { id: "k2", contact_id: "c-bob", project_id: null },
+      { id: "k3", contact_id: null, project_id: null },
+      { id: "k4", contact_id: "c-ann", project_id: "p1" },
+    ],
+    messages: [msgRow("e1", "k1"), msgRow("e2", "k2"), msgRow("e3", "k3"), msgRow("e4", "k4")],
   });
   const list = await loadContactConversations(db, "c-ann");
   assert.deepEqual(list.map((c) => c.href).sort(), ["/inbox?e=e1", "/inbox?e=e4"]);
 });
 
-test("conversations group by thread, count each message once, and show the newest as the entry point", () => {
+test("conversations group by conversation, count each message once, and show the newest as the entry point", () => {
   const rows = [
-    { id: "a", direction: "inbound" as const, subject: "Quote", received_at: "2026-10-01T10:00:00Z", provider_thread_id: "T", status: "handled" },
-    { id: "b", direction: "outbound" as const, subject: "Re: Quote", received_at: "2026-10-02T10:00:00Z", provider_thread_id: "T", status: "handled" },
-    { id: "b", direction: "outbound" as const, subject: "Re: Quote", received_at: "2026-10-02T10:00:00Z", provider_thread_id: "T", status: "handled" },
-    { id: "c", direction: "inbound" as const, subject: "", received_at: "2026-10-03T10:00:00Z", provider_thread_id: null, status: "open" },
+    { id: "a", direction: "inbound" as const, subject: "Quote", occurred_at: "2026-10-01T10:00:00Z", conversation_id: "T", status: "handled" },
+    { id: "b", direction: "outbound" as const, subject: "Re: Quote", occurred_at: "2026-10-02T10:00:00Z", conversation_id: "T", status: "handled" },
+    { id: "b", direction: "outbound" as const, subject: "Re: Quote", occurred_at: "2026-10-02T10:00:00Z", conversation_id: "T", status: "handled" },
+    { id: "c", direction: "inbound" as const, subject: "", occurred_at: "2026-10-03T10:00:00Z", conversation_id: "U", status: "open" },
   ];
   const g = groupConversations(rows);
   assert.equal(g.length, 2);
@@ -189,10 +246,10 @@ const send = (replyTo?: string) => {
   return sendRecordedEmail({ db, contactId: "c-ann", projectId: "p1", to: "ann@example.com", mail: { subject: "S", html: "<p>x</p>", text: "x" }, idempotencyKey: `k-${payloads.length}`, ...(replyTo ? { replyTo } : {}) });
 };
 
-test("outgoing email gets the configured inbox as Reply-To", async () => {
+test("outgoing email gets the configured inbox as Reply-To, tagged with its conversation so the reply threads", async () => {
   process.env.INBOX_ADDRESS = "shared@example.com";
   assert.equal((await send()).status, "sent");
-  assert.equal(payloads[0].reply_to, "shared@example.com");
+  assert.equal(payloads[0].reply_to, "shared+c-conversations-1@example.com");
 });
 
 test("missing or invalid INBOX_ADDRESS blocks customer email: nothing is recorded, delivered or reported as sent", async () => {
@@ -273,16 +330,18 @@ test("Inbox reads and writes are admin-only on the server: actions require an ad
   for (const c of chunks) assert.match(c.slice(c.indexOf("{"), c.indexOf("{") + 120), /await requireAdmin\(\)/, c.slice(0, 30));
 
   const attach = read("app/api/inbox/attachments/[id]/route.ts");
-  assert.match(attach, /await createClient\(\)\)\s*\.from\("inbox_attachments"\)/);
+  assert.match(attach, /await createClient\(\)\)\s*\.from\("message_attachments"\)/);
   assert.match(attach, /if \(!a \|\| !a\.storage_path\) return new NextResponse\("Not found"/);
 
   // The new conversation lists read through the signed-in user's client; they never import the full-access client.
   assert.doesNotMatch(read("lib/inbox/links.ts"), /createAdminClient/);
   assert.doesNotMatch(read("app/(app)/conversation-list.tsx"), /createAdminClient/);
 
-  const sql = readFileSync(new URL("../../../../../supabase/migrations/20261019130000_inbox_emails.sql", import.meta.url), "utf8");
-  assert.match(sql, /grant select on public\.inbox_emails to authenticated/);
-  assert.match(sql, /using \(\(select private\.is_active_admin\(\)\)\)/);
+  // The mail view adds no access of its own: it runs with the reader's rights, so the admin-only row security of
+  // messages and conversations applies, and anonymous visitors get nothing.
+  const sql = readFileSync(new URL("../../../../../supabase/migrations/20261128130000_merge_email_into_conversations.sql", import.meta.url), "utf8");
+  assert.match(sql, /create view public\.mail_messages with \(security_invoker = true\)/);
+  assert.match(sql, /revoke all on public\.mail_messages from anon, authenticated;/);
 });
 
 test("the conversation lists return nothing when row security hides the mail (a non-admin client)", async () => {

@@ -20,7 +20,7 @@ type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
 
 function fakeDb(seed: Tables, opts: { files?: Set<string> } = {}) {
-  const t: Tables = { events: [], final_quotes: [], contacts: [], agreements: [], agreement_documents: [], projects: [], settings: [], assistant_knowledge: [], email_drafts: [], inbox_emails: [], conversations: [], messages: [], message_deliveries: [], ...seed };
+  const t: Tables = { events: [], final_quotes: [], contacts: [], agreements: [], agreement_documents: [], projects: [], settings: [], assistant_knowledge: [], email_drafts: [], conversations: [], messages: [], message_deliveries: [], ...seed };
   const failUpdate = new Set<string>();
   const files = opts.files ?? new Set<string>();
   const failInsert = new Set<string>();
@@ -49,13 +49,20 @@ function fakeDb(seed: Tables, opts: { files?: Set<string> } = {}) {
         t[table].push(...made);
         return { data: made };
       }
-      let hit = t[table].filter((r) => filters.every((f) => f(r)));
+      // mail_messages is the database view: a message with its conversation's links.
+      const rows =
+        table === "mail_messages"
+          ? t.messages.map((m) => {
+              const c = t.conversations.find((x) => x.id === m.conversation_id) ?? ({} as Row);
+              return { ...m, contact_id: c.contact_id ?? null, project_id: c.project_id ?? null, provider_thread_id: c.provider_thread_id ?? null };
+            })
+          : t[table];
+      let hit: Row[] = rows.filter((r) => filters.every((f) => f(r)));
       if (op === "update") {
         if (failUpdate.has(table)) return { error: { message: `${table}: update failed` } };
         for (const r of hit) Object.assign(r, patch);
         return { data: hit };
       }
-      if (table === "email_drafts") hit = hit.map((d) => ({ ...d, inbox_emails: t.inbox_emails.find((e) => e.id === d.email_id) ?? null }));
       if (table === "agreements") hit = hit.map((a) => ({ ...a, agreement_documents: t.agreement_documents.filter((d) => d.agreement_id === a.id) }));
       if (table === "projects") hit = hit.map((p) => ({ ...p, contacts: null }));
       return { data: hit };
@@ -210,8 +217,9 @@ test("estimate emailed, then saving 'sent' fails: reported as sent but unrecorde
 
 const draftSeed = () => ({
   settings: [{ key: "demo_mode", value: { enabled: false, recipient_allowlist: [] } }],
-  inbox_emails: [{ id: "e1", from_address: "ann@example.com", from_name: "Ann", provider_message_id: "gm1", provider_thread_id: "thr-0", contact_id: "c1", project_id: null, status: "open" }],
-  email_drafts: [{ id: "d1", status: "approved", subject: "Re: Hi", body_text: "Thanks", email_id: "e1" }],
+  conversations: [{ id: "k1", contact_id: "c1", project_id: null, provider_thread_id: "thr-0" }],
+  messages: [{ id: "e1", conversation_id: "k1", direction: "inbound", from_address: "ann@example.com", from_name: "Ann", provider: "gmail", provider_message_id: "gm1", status: "open" }],
+  email_drafts: [{ id: "d1", status: "approved", subject: "Re: Hi", body_text: "Thanks", message_id: "e1" }],
 });
 
 test("Gmail reply: not configured, or the sender refusing, never marks the draft sent", async () => {
@@ -227,16 +235,21 @@ test("Gmail reply: not configured, or the sender refusing, never marks the draft
   const r = await sendApprovedDraft(b.db, "d1", "u1", "Paul");
   assert.equal(r.ok, false);
   assert.equal(b.t.email_drafts[0].status, "failed");
-  assert.equal(b.t.inbox_emails.length, 1, "no 'sent' copy is stored");
+  assert.equal(b.t.messages.length, 1, "no 'sent' copy is stored");
+  assert.equal(b.t.message_deliveries.length, 0);
 });
 
-test("Gmail reply: success marks the draft sent, stores our reply once and closes the original", async () => {
+test("Gmail reply: success marks the draft sent, stores our reply once in the same conversation with its delivery, and closes the original", async () => {
   const s = fakeDb(draftSeed());
   assert.equal((await sendApprovedDraft(s.db, "d1", "u1", "Paul")).ok, true);
   assert.equal(s.t.email_drafts[0].status, "sent");
-  assert.equal(s.t.inbox_emails.filter((e) => e.direction === "outbound").length, 1);
-  assert.equal(s.t.inbox_emails[0].status, "handled");
-  assert.equal(s.t.inbox_emails.find((e) => e.direction === "outbound")!.project_id, null);
+  const out = s.t.messages.filter((m) => m.direction === "outbound");
+  assert.equal(out.length, 1);
+  assert.equal(out[0].conversation_id, "k1");
+  assert.deepEqual([out[0].provider, out[0].provider_message_id, out[0].to_addresses], ["gmail", "prov-1", ["ann@example.com"]]);
+  assert.equal(s.t.messages[0].status, "handled");
+  assert.equal(s.t.message_deliveries.length, 1);
+  assert.deepEqual([s.t.message_deliveries[0].status, s.t.message_deliveries[0].idempotency_key], ["submitted", "gmail-draft:d1"]);
   // Approving again does nothing: a sent draft is not sent twice.
   assert.equal((await sendApprovedDraft(s.db, "d1", "u1", "Paul")).ok, false);
   assert.equal(calls.length, 1);

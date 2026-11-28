@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { explicitProjectId } from "@/lib/inbox/links";
+import { conversationFromRecipients } from "@/lib/email/reply-to";
 import { analyzeEmail, triageEnabled } from "./analyze";
 
 export type InboundEmail = {
@@ -9,7 +10,7 @@ export type InboundEmail = {
   from_name: string | null;
   to_addresses: string[];
   subject: string;
-  received_at: string;
+  occurred_at: string;
   body_text: string;
   body_html: string | null;
   attachments: InboundAttachment[];
@@ -76,7 +77,8 @@ export function parseInbound(body: unknown): { ok: true; value: InboundEmail } |
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return { ok: false, error: "A valid sender address is required" };
 
   const received = new Date(String(b.received_at ?? ""));
-  const to = Array.isArray(b.to_addresses) ? b.to_addresses : typeof b.to === "string" ? [b.to] : [];
+  // n8n sends `to` as a list; a single string is accepted too.
+  const to = Array.isArray(b.to_addresses) ? b.to_addresses : Array.isArray(b.to) ? b.to : typeof b.to === "string" ? [b.to] : [];
 
   return {
     ok: true,
@@ -87,7 +89,7 @@ export function parseInbound(body: unknown): { ok: true; value: InboundEmail } |
       from_name: name,
       to_addresses: to.map((t) => parseFrom(String(t)).address).filter(Boolean).slice(0, 20),
       subject: str(b.subject, 500),
-      received_at: Number.isNaN(received.getTime()) ? new Date().toISOString() : received.toISOString(),
+      occurred_at: Number.isNaN(received.getTime()) ? new Date().toISOString() : received.toISOString(),
       body_text: str(b.body_text ?? b.text, 50_000),
       body_html: str(b.body_html ?? b.html, 400_000) || null,
       attachments: parseAttachments(b.attachments),
@@ -95,33 +97,82 @@ export function parseInbound(body: unknown): { ok: true; value: InboundEmail } |
   };
 }
 
-// Stores the email (once) and links it to a known contact (exact address match). It is never linked to a project: an email
-// does not say which project it is about, even for a customer with only one. Unknown senders stay unlinked.
+type Conv = { id: string; contact_id: string | null; provider_thread_id: string | null };
+
+// Which conversation an incoming email continues: the one named in the reply address of an email we sent
+// (see threadReplyTo), else the one already holding this Gmail thread, else a new one.
+async function conversationFor(db: SupabaseClient, e: InboundEmail, contactId: string | null): Promise<Conv> {
+  const tokenId = conversationFromRecipients(e.to_addresses);
+  let conv: Conv | null = null;
+  if (tokenId) conv = (await db.from("conversations").select("id, contact_id, provider_thread_id").eq("id", tokenId).eq("channel", "email").maybeSingle()).data;
+  if (!conv && e.provider_thread_id)
+    conv = (await db.from("conversations").select("id, contact_id, provider_thread_id").eq("provider_thread_id", e.provider_thread_id).maybeSingle()).data;
+
+  if (conv) {
+    // Fill in what the conversation did not know yet. Both are write-once; losing a race here is harmless.
+    const fill: Record<string, string> = {};
+    if (!conv.provider_thread_id && e.provider_thread_id) fill.provider_thread_id = e.provider_thread_id;
+    if (!conv.contact_id && contactId) fill.contact_id = contactId;
+    if (Object.keys(fill).length) {
+      const { error } = await db.from("conversations").update(fill).eq("id", conv.id);
+      if (error) console.warn("[inbound] could not update conversation links:", error.message);
+    }
+    return conv;
+  }
+
+  const { data, error } = await db
+    .from("conversations")
+    .insert({ contact_id: contactId, channel: "email", type: "service", subject: e.subject || null, provider_thread_id: e.provider_thread_id })
+    .select("id, contact_id, provider_thread_id")
+    .single();
+  if (error?.code === "23505" && e.provider_thread_id) {
+    // Another delivery of the same thread created it a moment ago.
+    const again = await db.from("conversations").select("id, contact_id, provider_thread_id").eq("provider_thread_id", e.provider_thread_id).single();
+    if (again.error) throw again.error;
+    return again.data as Conv;
+  }
+  if (error) throw error;
+  return data as Conv;
+}
+
+// Stores the email (once) in its conversation and links the conversation to a known contact (exact address match).
+// It is never linked to a project: an email does not say which project it is about. Unknown senders stay unlinked.
 export async function storeInboundEmail(db: SupabaseClient, e: InboundEmail) {
+  const dup = await db.from("messages").select("id").eq("provider", "gmail").eq("provider_message_id", e.provider_message_id).maybeSingle();
+  if (dup.data) return { id: null as string | null, duplicate: true };
+
   const { data: contact } = await db
     .from("contacts")
     .select("id")
     .eq("email_normalized", e.from_address)
     .maybeSingle();
+  const conv = await conversationFor(db, e, (contact?.id as string | undefined) ?? null);
 
-  const { attachments, ...fields } = e;
   const { data, error } = await db
-    .from("inbox_emails")
+    .from("messages")
     .insert({
+      provider_message_id: e.provider_message_id,
+      from_address: e.from_address,
+      from_name: e.from_name,
+      to_addresses: e.to_addresses,
+      subject: e.subject,
+      occurred_at: e.occurred_at,
+      body_text: e.body_text,
+      body_html: e.body_html,
+      conversation_id: conv.id,
+      direction: "inbound",
+      channel: "email",
       provider: "gmail",
-      ...fields,
-      contact_id: contact?.id ?? null,
-      project_id: null,
       analysis_status: triageEnabled() ? "pending" : "skipped",
     })
     .select("id")
     .single();
 
   if (error) {
-    if (error.code === "23505") return { id: null as string | null, duplicate: true }; // already stored
+    if (error.code === "23505") return { id: null as string | null, duplicate: true }; // stored by a concurrent delivery
     throw error;
   }
-  await storeAttachments(db, data.id as string, attachments);
+  await storeAttachments(db, data.id as string, e.attachments);
   return { id: data.id as string, duplicate: false };
 }
 
@@ -135,8 +186,8 @@ async function storeAttachments(db: SupabaseClient, emailId: string, files: Inbo
       if (up.error) console.error("[inbound] attachment upload failed:", up.error.message);
       else storage_path = path;
     }
-    const { error } = await db.from("inbox_attachments").insert({
-      email_id: emailId,
+    const { error } = await db.from("message_attachments").insert({
+      message_id: emailId,
       filename: f.filename,
       content_type: f.content_type,
       size_bytes: f.size,
@@ -172,7 +223,7 @@ async function contextFor(db: SupabaseClient, contactId: string | null, projectI
 export async function analyzeStoredEmail(db: SupabaseClient, id: string) {
   if (!triageEnabled()) return; // stored as "skipped"; summaries are off until an OpenAI key is set
   const { data: e } = await db
-    .from("inbox_emails")
+    .from("mail_messages")
     .select("id, from_address, from_name, subject, body_text, contact_id, project_id")
     .eq("id", id)
     .single();
@@ -186,7 +237,7 @@ export async function analyzeStoredEmail(db: SupabaseClient, id: string) {
       context: await contextFor(db, e.contact_id, explicitProjectId(e)),
     });
     await db
-      .from("inbox_emails")
+      .from("messages")
       .update({
         analysis_status: "done",
         category: triage.category,
@@ -200,6 +251,6 @@ export async function analyzeStoredEmail(db: SupabaseClient, id: string) {
       .eq("id", id);
   } catch (err) {
     console.error("[inbox] analysis failed:", err);
-    await db.from("inbox_emails").update({ analysis_status: "failed" }).eq("id", id);
+    await db.from("messages").update({ analysis_status: "failed" }).eq("id", id);
   }
 }

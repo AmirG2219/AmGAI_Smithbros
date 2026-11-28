@@ -43,15 +43,15 @@ export async function ensureDraft(emailId: string): Promise<ActionResult> {
   await requireAdmin();
   const db = createAdminClient();
   try {
-    const { data: e } = await db.from("inbox_emails").select("direction, status, needs_reply").eq("id", emailId).maybeSingle();
+    const { data: e } = await db.from("messages").select("direction, status, needs_reply").eq("id", emailId).maybeSingle();
     if (!e || e.direction !== "inbound" || e.status !== "open" || e.needs_reply === false) return { ok: true, draft: null };
-    const { data: existing } = await db.from("email_drafts").select(DRAFT_COLUMNS).eq("email_id", emailId).in("status", [...OPEN_DRAFT, "sent"]).limit(1);
+    const { data: existing } = await db.from("email_drafts").select(DRAFT_COLUMNS).eq("message_id", emailId).in("status", [...OPEN_DRAFT, "sent"]).limit(1);
     if (existing && existing.length > 0) return { ok: true, draft: existing[0] as DraftT };
     const { draftId } = await createOrRefreshDraft(db, emailId);
     return { ok: true, draft: await readDraft(db, draftId) };
   } catch (err) {
     // A second tab or double call can lose the race to create the one open draft; that is fine.
-    const { data: now } = await db.from("email_drafts").select(DRAFT_COLUMNS).eq("email_id", emailId).in("status", OPEN_DRAFT).limit(1);
+    const { data: now } = await db.from("email_drafts").select(DRAFT_COLUMNS).eq("message_id", emailId).in("status", OPEN_DRAFT).limit(1);
     if (now && now.length > 0) return { ok: true, draft: now[0] as DraftT };
     console.error("[assistant] auto draft failed:", err);
     return { ok: false, notice: "draft-failed" };
@@ -126,7 +126,7 @@ export async function discardDraft(draftId: string): Promise<ActionResult> {
 export async function setEmailStatus(id: string, status: "open" | "handled" | "archived"): Promise<ActionResult> {
   const me = await requireAdmin();
   const { error } = await createAdminClient()
-    .from("inbox_emails")
+    .from("messages")
     .update(
       status === "open"
         ? { status, handled_by: null, handled_at: null }
@@ -140,7 +140,7 @@ export async function setEmailStatus(id: string, status: "open" | "handled" | "a
 export async function markRead(id: string): Promise<void> {
   await requireAdmin();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return;
-  await createAdminClient().from("inbox_emails").update({ read_at: new Date().toISOString() }).eq("id", id).is("read_at", null);
+  await createAdminClient().from("messages").update({ read_at: new Date().toISOString() }).eq("id", id).is("read_at", null);
 }
 
 // A cheap check for new mail: the newest arrival and how many unread emails there are.
@@ -148,10 +148,10 @@ export async function mailPulse(): Promise<{ latest: string | null; unread: numb
   await requireAdmin();
   const supabase = await createClient();
   const [newest, unread] = await Promise.all([
-    supabase.from("inbox_emails").select("received_at").eq("direction", "inbound").order("received_at", { ascending: false }).limit(1),
-    supabase.from("inbox_emails").select("id", { count: "exact", head: true }).eq("direction", "inbound").is("read_at", null),
+    supabase.from("messages").select("occurred_at").eq("direction", "inbound").order("occurred_at", { ascending: false }).limit(1),
+    supabase.from("messages").select("id", { count: "exact", head: true }).eq("direction", "inbound").is("read_at", null),
   ]);
-  return { latest: newest.data?.[0]?.received_at ?? null, unread: unread.count ?? 0 };
+  return { latest: newest.data?.[0]?.occurred_at ?? null, unread: unread.count ?? 0 };
 }
 
 // The customer and project an email belongs to, for the card beside the conversation.
@@ -160,7 +160,7 @@ export async function getLinks(emailId: string): Promise<LinkInfo> {
   const none: LinkInfo = { contact: null, project: null };
   if (!/^[0-9a-f-]{36}$/i.test(emailId)) return none;
   const supabase = await createClient();
-  const { data: e } = await supabase.from("inbox_emails").select("contact_id").eq("id", emailId).maybeSingle();
+  const { data: e } = await supabase.from("mail_messages").select("contact_id").eq("id", emailId).maybeSingle();
   if (!e?.contact_id) return none;
   const { data: c } = await supabase.from("contacts").select("id, first_name, last_name, email, phone").eq("id", e.contact_id).maybeSingle();
   // The project card needs an explicit link; mail is not tied to a project by its sender alone.
@@ -175,7 +175,7 @@ export async function createContactFromEmail(emailId: string, firstName: string,
   const first = text(firstName, 100);
   if (!first) return { ok: false, error: "Enter a first name." };
   const db = createAdminClient();
-  const { data: e } = await db.from("inbox_emails").select("from_address, direction, contact_id").eq("id", emailId).maybeSingle();
+  const { data: e } = await db.from("mail_messages").select("from_address, direction, contact_id").eq("id", emailId).maybeSingle();
   if (!e || e.direction !== "inbound") return { ok: false, error: "That didn't work. Please try again." };
   if (e.contact_id) return { ok: true, links: await getLinks(emailId) };
 
@@ -194,7 +194,9 @@ export async function createContactFromEmail(emailId: string, firstName: string,
     }
     contactId = created.id as string;
   }
-  // Link this email, and any other unlinked mail from the same address.
-  await db.from("inbox_emails").update({ contact_id: contactId }).eq("from_address", address).eq("direction", "inbound").is("contact_id", null);
+  // Link this email's conversation, and any other unlinked conversation with mail from the same address.
+  const { data: convs } = await db.from("mail_messages").select("conversation_id").eq("from_address", address).eq("direction", "inbound").is("contact_id", null).limit(500);
+  const ids = [...new Set((convs ?? []).map((r) => r.conversation_id as string))];
+  if (ids.length) await db.from("conversations").update({ contact_id: contactId }).in("id", ids).is("contact_id", null);
   return { ok: true, links: await getLinks(emailId) };
 }

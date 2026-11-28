@@ -165,7 +165,7 @@ function MessageCard({ m, defaultOpen }: { m: MsgT; defaultOpen: boolean }) {
     <details open={defaultOpen} className={`group rounded-xl border ${mine ? "border-bronze/30 bg-cream/70" : "border-line bg-surface"}`}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2 text-xs text-subtle">
         <span className="min-w-0 truncate" suppressHydrationWarning>
-          <span className="font-medium text-ink">{mine ? "You" : m.from_name || m.from_address}</span> · {long(m.received_at)}
+          <span className="font-medium text-ink">{mine ? "You" : m.from_name || m.from_address}</span> · {long(m.occurred_at)}
         </span>
         <ChevronDown size={14} className="shrink-0 transition-transform group-open:rotate-180" />
       </summary>
@@ -624,11 +624,11 @@ export function InboxView(props: Props) {
                           {unread && <span aria-label="Unread" className="h-2 w-2 shrink-0 rounded-full bg-bronze" />}
                           <span className="truncate">{who}</span>
                         </span>
-                        <span className="shrink-0 text-xs text-subtle" suppressHydrationWarning>{short(e.received_at)}</span>
+                        <span className="shrink-0 text-xs text-subtle" suppressHydrationWarning>{short(e.occurred_at)}</span>
                       </span>
                       <span className={`mt-0.5 block truncate text-sm ${unread ? "font-semibold" : ""}`}>{e.subject || "(no subject)"}</span>
                       <span className="block truncate text-xs text-subtle">{e.summary ?? e.body_text.replace(/\s+/g, " ").slice(0, 120)}</span>
-                      {(sent || hasDraft || unread || needsReply || (e.priority === "urgent" || e.priority === "high") || cat || e.inbox_attachments?.length > 0 || e.analysis_status === "pending") && (
+                      {(sent || hasDraft || unread || needsReply || (e.priority === "urgent" || e.priority === "high") || cat || e.message_attachments?.length > 0 || e.analysis_status === "pending") && (
                         <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {unread && <span className="rounded-full bg-bronze px-2 py-0.5 text-xs font-semibold text-white">Unread</span>}
                           {needsReply && <span className="rounded-full border border-[#C2482F]/50 bg-[#FBEDE8] px-2 py-0.5 text-xs font-medium text-[#A23A25]">Needs reply</span>}
@@ -644,9 +644,9 @@ export function InboxView(props: Props) {
                           )}
                           {(e.priority === "urgent" || e.priority === "high") && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${pr.chip}`}>{pr.label}</span>}
                           {cat && <span className={`rounded-full px-2 py-0.5 text-xs ${cat.chip}`}>{cat.label}</span>}
-                          {e.inbox_attachments?.length > 0 && (
+                          {e.message_attachments?.length > 0 && (
                             <span className="inline-flex items-center gap-1 text-xs text-subtle">
-                              <Paperclip size={11} /> {e.inbox_attachments.length}
+                              <Paperclip size={11} /> {e.message_attachments.length}
                             </span>
                           )}
                           {e.analysis_status === "pending" && <span className="text-xs text-subtle">Analyzing…</span>}
@@ -688,7 +688,7 @@ export function InboxView(props: Props) {
                       <h2 className="truncate font-serif text-xl leading-tight">{email.subject || "(no subject)"}</h2>
                       <p className="truncate text-xs text-subtle" suppressHydrationWarning>
                         {sender}
-                        {email.direction === "inbound" && email.from_name ? ` <${email.from_address}>` : ""} · {long(email.received_at)}
+                        {email.direction === "inbound" && email.from_name ? ` <${email.from_address}>` : ""} · {long(email.occurred_at)}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap justify-end gap-1.5 max-sm:w-full max-sm:justify-start">
@@ -770,7 +770,7 @@ export function InboxView(props: Props) {
                         </>
                       )
                     )}
-                    <Attachments files={(fromServer?.email.inbox_attachments ?? email.inbox_attachments ?? []) as AttachT[]} />
+                    <Attachments files={(fromServer?.email.message_attachments ?? email.message_attachments ?? []) as AttachT[]} />
                   </div>
                 </div>
 

@@ -14,12 +14,16 @@ export type SendOutcome =
 export async function sendApprovedDraft(db: SupabaseClient, draftId: string, adminId: string, ownerName: string): Promise<SendOutcome> {
   const { data: d } = await db
     .from("email_drafts")
-    .select("id, status, subject, body_text, email_id, inbox_emails(id, from_address, from_name, provider_message_id, provider_thread_id, contact_id, project_id)")
+    .select("id, status, subject, body_text, message_id")
     .eq("id", draftId)
     .single();
   if (!d) return { ok: false, code: "state", message: "Draft not found." };
   if (d.status !== "approved" && d.status !== "failed") return { ok: false, code: "state", message: "This draft is not ready to send." };
-  const email = Array.isArray(d.inbox_emails) ? d.inbox_emails[0] : d.inbox_emails;
+  const { data: email } = await db
+    .from("mail_messages")
+    .select("id, conversation_id, from_address, from_name, provider_message_id, provider_thread_id, contact_id, project_id")
+    .eq("id", d.message_id)
+    .maybeSingle();
   if (!email) return { ok: false, code: "state", message: "The original email is missing." };
 
   if (!gmailSendConfigured())
@@ -70,27 +74,43 @@ export async function sendApprovedDraft(db: SupabaseClient, draftId: string, adm
   const projectId = explicitProjectId(email);
   await db.from("email_drafts").update({ status: "sent", sent_at: now, sent_message_id: sentId, error_summary: null }).eq("id", draftId);
 
-  // Keep our own reply in the thread, and close the loop on the original email.
-  await db.from("inbox_emails").insert({
-    provider: "gmail",
-    provider_message_id: sentId,
-    provider_thread_id: threadId,
-    from_address: (process.env.INBOX_ADDRESS || "business-inbox@unknown.invalid").trim().toLowerCase(),
-    from_name: ownerName,
-    to_addresses: [email.from_address],
-    subject: d.subject,
-    received_at: now,
-    body_text: text,
-    contact_id: email.contact_id,
-    project_id: projectId,
-    direction: "outbound",
-    analysis_status: "skipped",
-    status: "handled",
-    handled_by: adminId,
-    handled_at: now,
-  });
+  // Keep our own reply in the conversation, with its delivery record, and close the loop on the original email.
+  // The send already happened, so a failure to record is logged, never reported as a failed send.
+  const recorded = await db
+    .from("messages")
+    .insert({
+      conversation_id: email.conversation_id,
+      direction: "outbound",
+      channel: "email",
+      provider: "gmail",
+      provider_message_id: sentId,
+      from_address: (process.env.INBOX_ADDRESS || "business-inbox@unknown.invalid").trim().toLowerCase(),
+      from_name: ownerName,
+      to_addresses: [email.from_address],
+      subject: d.subject,
+      occurred_at: now,
+      body_text: text,
+      created_by_user_id: adminId,
+    })
+    .select("id")
+    .single();
+  if (recorded.error) console.error("[assistant] sent reply was not recorded:", recorded.error.message);
+  else {
+    const delivery = await db.from("message_deliveries").insert({
+      message_id: recorded.data.id,
+      attempt_number: 1,
+      provider: "gmail",
+      provider_message_id: sentId,
+      status: "submitted",
+      accepted_at: now,
+      idempotency_key: `gmail-draft:${draftId}`,
+    });
+    if (delivery.error) console.error("[assistant] sent reply delivery was not recorded:", delivery.error.message);
+  }
+  if (threadId && !email.provider_thread_id)
+    await db.from("conversations").update({ provider_thread_id: threadId }).eq("id", email.conversation_id).is("provider_thread_id", null);
   await db
-    .from("inbox_emails")
+    .from("messages")
     .update({ status: "handled", handled_by: adminId, handled_at: now })
     .eq("id", email.id)
     .eq("status", "open");

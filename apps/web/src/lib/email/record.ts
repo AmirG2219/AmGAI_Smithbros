@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { replyToAddress } from "./reply-to";
+import { replyToAddress, threadReplyTo } from "./reply-to";
 import { sendEmail } from "./resend";
 
 export type RecordedEmailResult =
@@ -113,8 +113,8 @@ async function deliver(a: SendArgs, strict: boolean): Promise<DetailedEmailResul
       conversation_id: conversationId,
       direction: "outbound",
       channel: "email",
-      sender_address: (process.env.EMAIL_FROM ?? "").replace(/.*<(.+)>.*/, "$1"),
-      recipient_address: to,
+      from_address: (process.env.EMAIL_FROM ?? "").replace(/.*<(.+)>.*/, "$1").trim().toLowerCase(),
+      to_addresses: [to],
       subject: mail.subject,
       body_text: mail.text,
       body_html: mail.html,
@@ -146,7 +146,7 @@ async function deliver(a: SendArgs, strict: boolean): Promise<DetailedEmailResul
     ...mail,
     idempotencyKey: a.idempotencyKey,
     headers: a.headers,
-    replyTo,
+    replyTo: threadReplyTo(replyTo, conversationId), // the customer's reply comes back into this conversation
     attachments: a.attachments,
   });
   const now = new Date().toISOString();

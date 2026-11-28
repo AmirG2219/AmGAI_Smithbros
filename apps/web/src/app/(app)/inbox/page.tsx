@@ -18,7 +18,7 @@ const TABS = [
 
 // Everything the side panel shows is fetched here with the list, so opening an email later needs no waiting.
 const COLUMNS =
-  "id, direction, status, from_address, from_name, to_addresses, subject, body_text, received_at, provider_thread_id, analysis_status, category, priority, needs_reply, summary, suggested_action, read_at, contact_id, project_id, contacts(id, first_name, last_name), inbox_attachments(id, filename, content_type, size_bytes), email_drafts(id, status, subject, body_text, checks, source, error_summary, sent_at)";
+  "id, conversation_id, direction, status, from_address, from_name, to_addresses, subject, body_text, occurred_at, provider_thread_id, analysis_status, category, priority, needs_reply, summary, suggested_action, read_at, contact_id, project_id, contacts(id, first_name, last_name), message_attachments(id, filename, content_type, size_bytes), email_drafts(id, status, subject, body_text, checks, source, error_summary, sent_at)";
 
 type RawRow = Omit<EmailT, "contacts"> & { contacts: EmailT["contacts"] | EmailT["contacts"][] };
 
@@ -33,21 +33,22 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   // One batch to the database: the badge counts, the waiting list, and this tab's page of emails.
   // "Needs reply" includes emails the AI has not looked at yet (needs_reply unknown), so nothing is hidden while AI is off.
   const needsReplyCount = supabase
-    .from("inbox_emails")
+    .from("messages")
     .select("id", { count: "exact", head: true })
     .eq("direction", "inbound")
     .eq("status", "open")
     .or("needs_reply.is.null,needs_reply.eq.true");
 
   const unreadCount = supabase
-    .from("inbox_emails")
+    .from("messages")
     .select("id", { count: "exact", head: true })
     .eq("direction", "inbound")
     .is("read_at", null);
 
   let list = null;
   if (term || f !== "waiting") {
-    let q = supabase.from("inbox_emails").select(COLUMNS, { count: "exact" });
+    // Only files customers sent are listed; agreement PDFs we attached show on the agreement instead.
+    let q = supabase.from("mail_messages").select(COLUMNS, { count: "exact" }).is("message_attachments.agreement_document_id", null);
     if (f === "sent" && !term) q = q.eq("direction", "outbound");
     else if (f !== "all" && !term) q = q.eq("direction", "inbound");
     if (term) {
@@ -58,7 +59,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       else if (f === "done") q = q.or("status.in.(handled,archived),and(status.eq.open,needs_reply.eq.false)");
     }
     const [from, to] = rangeOf(page);
-    list = q.order("received_at", { ascending: false }).range(from, to);
+    list = q.order("occurred_at", { ascending: false }).range(from, to);
   }
 
   const [replyBadge, unread, waitingAll, res] = await Promise.all([

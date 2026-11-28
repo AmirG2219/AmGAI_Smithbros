@@ -20,7 +20,28 @@ export function replyToAddress(env: Record<string, string | undefined> = process
   return undefined;
 }
 
-export const replyToConfigured = (env: Record<string, string | undefined> = process.env) => VALID.test((env.INBOX_ADDRESS ?? "").trim());
+// Threading: our emails ask for replies at inbox+c-<conversation id>@domain. Gmail delivers that to the inbox as usual,
+// and the address on the customer's reply tells us exactly which conversation it continues.
+const TOKEN = /^([^+@\s]+)\+c-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})@([^@\s]+)$/i;
+
+export function threadReplyTo(address: string, conversationId: string): string {
+  const at = address.lastIndexOf("@");
+  if (at < 1 || address.slice(0, at).includes("+")) return address; // already sub-addressed: leave it alone
+  return `${address.slice(0, at)}+c-${conversationId}${address.slice(at)}`;
+}
+
+// The conversation a reply was addressed to, if any recipient is our inbox with a thread token.
+export function conversationFromRecipients(recipients: string[], env: Record<string, string | undefined> = process.env): string | null {
+  const inbox = (env.INBOX_ADDRESS ?? "").trim().toLowerCase();
+  if (!VALID.test(inbox)) return null;
+  for (const r of recipients) {
+    const m = TOKEN.exec(r.trim().toLowerCase());
+    if (m && `${m[1]}@${m[3]}` === inbox) return m[2];
+  }
+  return null;
+}
+
+export const replyToConfigured =(env: Record<string, string | undefined> = process.env) => VALID.test((env.INBOX_ADDRESS ?? "").trim());
 
 // Customer-facing email expects replies, so it may only go out when sending is on AND replies have somewhere monitored to land.
 export const customerEmailReady = (env: Record<string, string | undefined> = process.env) => emailEnabled() && replyToConfigured(env);

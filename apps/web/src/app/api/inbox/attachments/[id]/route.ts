@@ -10,9 +10,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 
   // Runs as the signed-in user: row security returns the record only to an active admin.
   const { data: a } = await (await createClient())
-    .from("inbox_attachments")
+    .from("message_attachments")
     .select("filename, content_type, storage_path")
     .eq("id", id)
+    .is("agreement_document_id", null)
     .maybeSingle();
   if (!a || !a.storage_path) return new NextResponse("Not found", { status: 404 });
 

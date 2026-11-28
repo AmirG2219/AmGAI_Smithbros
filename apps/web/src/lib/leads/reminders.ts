@@ -80,7 +80,7 @@ export async function runLeadReminders(db: SupabaseClient, opts: { now?: Date; d
   const [appts, sent, inbound, suppressed] = await Promise.all([
     db.from("appointments").select("project_id").in("project_id", ids).neq("status", "cancelled"),
     db.from("events").select("project_id, created_at").in("project_id", ids).eq("event_type", "lead.reminder_sent"),
-    db.from("inbox_emails").select("contact_id, received_at").in("contact_id", contactIds).eq("direction", "inbound"),
+    db.from("mail_messages").select("contact_id, occurred_at").in("contact_id", contactIds).eq("direction", "inbound"),
     db.from("suppressions").select("address_normalized").in("address_normalized", emails).is("cleared_at", null),
   ]);
   for (const r of [appts, sent, inbound, suppressed]) if (r.error) throw r.error;
@@ -107,7 +107,7 @@ export async function runLeadReminders(db: SupabaseClient, opts: { now?: Date; d
         remindersSent: sentCount.get(p.id as string) ?? 0,
         lastReminderAt: lastSent.get(p.id as string) ?? null,
         hasBooking: booked.has(p.id as string),
-        hasReplied: (inbound.data ?? []).some((m) => m.contact_id === p.contact_id && new Date(m.received_at as string) > createdAt),
+        hasReplied: (inbound.data ?? []).some((m) => m.contact_id === p.contact_id && new Date(m.occurred_at as string) > createdAt),
         suppressed: blocked.has(email),
       },
       now,

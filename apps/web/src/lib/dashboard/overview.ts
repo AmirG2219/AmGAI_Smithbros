@@ -16,7 +16,7 @@ export async function loadNavCounts(db: SupabaseClient): Promise<NavCounts> {
     count(db.from("projects").select("id", { count: "exact", head: true }).eq("review_status", "needs_review")),
     count(
       db
-        .from("inbox_emails")
+        .from("messages")
         .select("id", { count: "exact", head: true })
         .eq("direction", "inbound")
         .eq("status", "open")
@@ -68,12 +68,12 @@ export async function loadOverview(db: SupabaseClient): Promise<Overview> {
       .in("status", [...AGREEMENT_ACTION])
       .order("created_at", { ascending: false })
       .limit(4),
-    // Company mail, whoever it is from: not limited to leads or projects. Several messages in one thread show once.
+    // Company mail, whoever it is from: not limited to leads or projects. Several messages in one conversation show once.
     db
-      .from("inbox_emails")
-      .select("id, from_name, from_address, subject, summary, body_text, received_at, read_at, status, needs_reply, provider_thread_id")
+      .from("messages")
+      .select("id, from_name, from_address, subject, summary, body_text, occurred_at, read_at, status, needs_reply, conversation_id")
       .eq("direction", "inbound")
-      .order("received_at", { ascending: false })
+      .order("occurred_at", { ascending: false })
       .limit(30),
     db
       .from("appointments")
@@ -87,7 +87,7 @@ export async function loadOverview(db: SupabaseClient): Promise<Overview> {
   const seen = new Set<string>();
   const recentEmails = [];
   for (const e of emails.data ?? []) {
-    const thread = e.provider_thread_id ?? e.id;
+    const thread = e.conversation_id as string;
     if (seen.has(thread)) continue;
     seen.add(thread);
     recentEmails.push({
@@ -95,7 +95,7 @@ export async function loadOverview(db: SupabaseClient): Promise<Overview> {
       who: (e.from_name ?? e.from_address) as string,
       subject: ((e.subject as string) || "(no subject)") as string,
       preview: ((e.summary ?? e.body_text ?? "") as string).replace(/\s+/g, " ").trim().slice(0, 110),
-      at: e.received_at as string,
+      at: e.occurred_at as string,
       unread: !e.read_at,
       needsReply: e.status === "open" && e.needs_reply !== false,
     });
