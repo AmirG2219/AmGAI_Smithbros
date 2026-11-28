@@ -1,36 +1,41 @@
 @import "tailwindcss";
 
-/* Smith Bros brand palette */
+/* Dashboard design tokens. See DESIGN.md at the repository root.
+   The dashboard is our own neutral design for every client; only --accent and --highlight come from the client's
+   company profile (set by the app layout). Customer-facing pages use the client's colours inline instead. */
 :root {
-  --walnut: #211a16;
-  --cream: #f5f0e8;
-  --bronze: #a87d53;
-  --gold: #d19b38;
-  --ink: #211a16;
-  --muted: #8a7b6c;
-  --line: #e8dfd0;
-  --card: #fdfbf7;
+  --canvas: #f6f6f4;
   --surface: #ffffff;
-  --subtle: #6b5d4f;
-  --sidebar: #211a16;
-  --sidebar-fg: #f5f0e8;
+  --card: #ffffff;
+  --line: #e6e4e0;
+  --ink: #1b1b1a;
+  --strong: #1b1b1a;
+  --subtle: #57534e;
+  --muted: #6f6b65;
+  --sidebar: #151517;
+  --sidebar-fg: #ececec;
+  --accent: #a87d53; /* replaced per client */
+  --highlight: #d19b38; /* replaced per client */
+  /* Accent as text: pulled toward the ink colour so it stays readable even when the client's accent is pale. */
+  --accent-ink: color-mix(in oklab, var(--accent) 65%, var(--ink));
+  /* Display type: the serif on customer-facing pages, our sans inside the dashboard (.app). */
+  --font-display-face: var(--font-serif-face);
   color-scheme: light;
 }
 
-/* Dark theme: the same tokens, warm walnut/charcoal. "walnut" is the foreground colour and "cream" the page colour,
-   so they swap here and every existing text-walnut / bg-cream / bg-walnut button follows without page changes. */
+/* Dark theme: the same tokens. "strong" is the foreground and "canvas" the page colour, so they swap here and every
+   bg-strong / text-canvas button follows without page changes. */
 :root[data-theme="dark"] {
-  --walnut: #efe7da;
-  --cream: #17120f;
-  --ink: #efe7da;
-  --bronze: #b98a5b;
-  --gold: #d9a63f;
-  --muted: #a89a8b;
-  --subtle: #c0b3a4;
-  --line: #3a2f28;
-  --card: #211a16;
-  --surface: #2a211c;
-  --sidebar: #120e0c;
+  --canvas: #111113;
+  --surface: #1b1b1e;
+  --card: #17171a;
+  --line: #2b2b30;
+  --ink: #ececec;
+  --strong: #ececec;
+  --subtle: #b9b9c0;
+  --muted: #9b9ba3;
+  --sidebar: #0c0c0e;
+  --accent-ink: color-mix(in oklab, var(--accent) 65%, #ffffff);
   color-scheme: dark;
 
   /* Status colours: deep tints with light text, same hues as the light theme */
@@ -48,33 +53,46 @@
 }
 
 @theme inline {
-  --color-walnut: var(--walnut);
-  --color-cream: var(--cream);
-  --color-bronze: var(--bronze);
-  --color-gold: var(--gold);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-card: var(--card);
+  --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-strong: var(--strong);
   --color-subtle: var(--subtle);
+  --color-muted: var(--muted);
   --color-sidebar: var(--sidebar);
   --color-sidebar-fg: var(--sidebar-fg);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-highlight: var(--highlight);
   --font-sans: var(--font-sans-face);
   --font-serif: var(--font-serif-face);
+  --font-display: var(--font-display-face);
 }
 
 @custom-variant collapsed (html[data-sidebar="collapsed"] &);
 
 body {
-  background: var(--cream);
+  background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans-face), system-ui, sans-serif;
 }
 
+/* Inside the dashboard, headings use our sans: semibold, slightly tight. */
+.app {
+  --font-display-face: var(--font-sans-face);
+}
+.app .font-display {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
 /* Small uppercase label used across the dashboard */
 .eyebrow {
-  font-size: 0.7rem;
-  letter-spacing: 0.18em;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
 }

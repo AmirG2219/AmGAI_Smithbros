@@ -10,7 +10,7 @@ import { Pager, pageOf, rangeOf } from "../pager";
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
 
 const tel = (p: string) => `tel:${p.replace(/[^\d+]/g, "")}`;
-const iconBtn = "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-bronze transition-colors hover:border-bronze hover:text-walnut";
+const iconBtn = "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-accent-ink transition-colors hover:border-accent hover:text-strong";
 
 export default async function Clients({
   searchParams,
@@ -42,7 +42,7 @@ export default async function Clients({
         <AddClient key={notice ?? "none"} />
       </PageHeader>
       {notice === "added" && (
-        <p className="mb-5 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm">Client added.</p>
+        <p className="mb-5 rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-3 text-sm">Client added.</p>
       )}
       {error && <p className="mb-4 text-red-700">Could not load clients.</p>}
 
@@ -51,9 +51,9 @@ export default async function Clients({
           name="q"
           defaultValue={term}
           placeholder="Search name, email or phone"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-bronze sm:max-w-xs"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent sm:max-w-xs"
         />
-        <select name="source" defaultValue={sourceFilter} className="rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-bronze">
+        <select name="source" defaultValue={sourceFilter} className="rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent">
           <option value="">All sources</option>
           {Object.keys(SOURCE_LABELS).map((s) => (
             <option key={s} value={s}>
@@ -61,9 +61,9 @@ export default async function Clients({
             </option>
           ))}
         </select>
-        <button className="rounded-lg border border-walnut px-4 py-2.5 text-sm font-medium hover:bg-walnut hover:text-cream">Search</button>
+        <button className="rounded-lg border border-strong px-4 py-2.5 text-sm font-medium hover:bg-strong hover:text-canvas">Search</button>
         {filtered && (
-          <Link href="/contacts" className="self-center text-sm text-bronze hover:text-walnut">
+          <Link href="/contacts" className="self-center text-sm text-accent-ink hover:text-strong">
             Clear
           </Link>
         )}
@@ -77,7 +77,7 @@ export default async function Clients({
         {rows.map((c) => (
           <Card key={c.id} className="p-4">
             <div className="flex items-start justify-between gap-3">
-              <FastLink href={`/contacts/${c.id}`} className="font-medium hover:text-bronze">
+              <FastLink href={`/contacts/${c.id}`} className="font-medium hover:text-accent-ink">
                 {c.first_name} {c.last_name}
               </FastLink>
               <Pill kind="review">{sourceLabel(c.source)}</Pill>
@@ -121,7 +121,7 @@ export default async function Clients({
             {rows.map((c) => (
               <tr key={c.id} className="border-b border-line last:border-0">
                 <td className={`${td} font-medium`}>
-                  <FastLink href={`/contacts/${c.id}`} className="hover:text-bronze">
+                  <FastLink href={`/contacts/${c.id}`} className="hover:text-accent-ink">
                     {c.first_name} {c.last_name}
                   </FastLink>
                 </td>

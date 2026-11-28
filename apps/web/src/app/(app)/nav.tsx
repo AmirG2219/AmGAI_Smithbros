@@ -47,7 +47,7 @@ export function Sidebar({ brand, role, help, counts, onNavigate }: { brand: Bran
     <div className="flex h-full flex-col px-3 py-4">
       <div className="mb-5 flex flex-col items-center gap-2 border-b border-white/10 pb-4 md:collapsed:mb-4">
         <BrandMark brand={brand} className="h-auto w-[78px] md:collapsed:w-[44px]" />
-        <p className="text-[9px] uppercase tracking-[0.3em] text-gold md:collapsed:sr-only">Command Centre</p>
+        <p className="text-[9px] uppercase tracking-[0.3em] text-highlight md:collapsed:sr-only">Command Centre</p>
       </div>
       <nav aria-label="Main" className="flex flex-col gap-1">
         {items.filter((i) => !i.ownerOnly || role === "owner").map((i) => {
@@ -63,7 +63,7 @@ export function Sidebar({ brand, role, help, counts, onNavigate }: { brand: Bran
               aria-current={active ? "page" : undefined}
               className={`${navLink} ${active ? navActive : navIdle}`}
             >
-              {active && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-gold" />}
+              {active && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-highlight" />}
               <i.Icon size={18} strokeWidth={1.6} className="shrink-0" />
               <span className={navLabel}>{i.label}</span>
               {n > 0 && (

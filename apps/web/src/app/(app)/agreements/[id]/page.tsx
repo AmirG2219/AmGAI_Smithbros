@@ -41,8 +41,8 @@ const NOTICES: Record<string, string> = {
   "reminder-invalid": "That could not be sent. Check the address, subject and message.",
 };
 
-const primaryBtn = "inline-flex items-center justify-center gap-2 rounded-lg bg-walnut px-4 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-bronze disabled:opacity-50";
-const outlineBtn = "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-bronze";
+const primaryBtn = "inline-flex items-center justify-center gap-2 rounded-lg bg-strong px-4 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-accent disabled:opacity-50";
+const outlineBtn = "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent";
 
 // The action this document needs next: first on phones, rightmost beside the other buttons on wider screens.
 const Primary = ({ children }: { children: React.ReactNode }) => <div className="order-first sm:order-none">{children}</div>;
@@ -145,7 +145,7 @@ export default async function AgreementPage({
 
   return (
     <div className="mx-auto max-w-[88rem]">
-      <Link href="/agreements" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-walnut">
+      <Link href="/agreements" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-strong">
         <ArrowLeft size={14} /> Agreements
       </Link>
 
@@ -154,7 +154,7 @@ export default async function AgreementPage({
         <div className="min-w-0">
           <p className="eyebrow">{DOC_NAME[type]} · Revision {revision}</p>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="font-serif text-3xl sm:text-4xl">{c?.first_name} {c?.last_name}</h1>
+            <h1 className="font-display text-[26px] leading-tight sm:text-[28px]">{c?.first_name} {c?.last_name}</h1>
             <span className={`rounded-full px-3 py-1 text-xs font-medium ${st?.tone}`}>{st?.label}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{pretty(project?.project_type)}{address ? ` · ${address}` : ""}</p>
@@ -234,7 +234,7 @@ export default async function AgreementPage({
         </div>
       </header>
 
-      {notice && NOTICES[notice] && <p className="mb-3 rounded-xl border border-gold/40 bg-gold/10 px-4 py-2.5 text-sm">{NOTICES[notice]}</p>}
+      {notice && NOTICES[notice] && <p className="mb-3 rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-2.5 text-sm">{NOTICES[notice]}</p>}
       {error && <p className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{error}</p>}
       {["generated", "sent"].includes(status) && !email && (
         <p className="mb-3 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-muted">The customer has no email address on file, so this can&apos;t be sent from here.</p>
@@ -269,9 +269,9 @@ export default async function AgreementPage({
               </span>
               {signed.length > 0 && (
                 <span className="flex gap-3">
-                  {generated && <Link href={`/agreements/${id}`} className={shown?.id === generated.id ? "font-medium text-walnut" : "text-bronze"}>Generated</Link>}
+                  {generated && <Link href={`/agreements/${id}`} className={shown?.id === generated.id ? "font-medium text-strong" : "text-accent-ink"}>Generated</Link>}
                   {signed.map((d) => (
-                    <Link key={d.id} href={`/agreements/${id}?view=${d.id}`} className={shown?.id === d.id ? "font-medium text-walnut" : "text-bronze"}>
+                    <Link key={d.id} href={`/agreements/${id}?view=${d.id}`} className={shown?.id === d.id ? "font-medium text-strong" : "text-accent-ink"}>
                       {docLabel(d)}
                     </Link>
                   ))}
@@ -302,7 +302,7 @@ export default async function AgreementPage({
                         </span>
                         {d.verification_note && <span className="block text-xs text-muted">Note: {d.verification_note}</span>}
                       </span>
-                      <a href={`/api/agreements/${d.id}/pdf`} target="_blank" rel="noreferrer" className="shrink-0 text-bronze hover:text-walnut">Open</a>
+                      <a href={`/api/agreements/${d.id}/pdf`} target="_blank" rel="noreferrer" className="shrink-0 text-accent-ink hover:text-strong">Open</a>
                     </li>
                   ))}
                 </ul>
@@ -337,7 +337,7 @@ export default async function AgreementPage({
                 <ol className="grid gap-3 border-l border-line pl-4 text-sm">
                   {(events ?? []).map((e) => (
                     <li key={e.id} className="relative">
-                      <span className="absolute -left-[1.3rem] top-1.5 h-2 w-2 rounded-full bg-bronze" />
+                      <span className="absolute -left-[1.3rem] top-1.5 h-2 w-2 rounded-full bg-accent" />
                       {e.summary}
                       <span className="block text-xs text-muted">{fmtDate(e.created_at, true)}</span>
                     </li>
@@ -392,8 +392,8 @@ export default async function AgreementPage({
                 {sendState.kind === "uncertain" && "Outcome unknown: attention required"}
               </dd>
               <dt className="text-muted">Verified</dt><dd>{fmtDate(a.verified_at)}</dd>
-              {snap._revision_of && (<><dt className="text-muted">Revises</dt><dd><Link href={`/agreements/${snap._revision_of}`} className="text-bronze hover:text-walnut">Earlier version</Link></dd></>)}
-              {next && (<><dt className="text-muted">Replaced by</dt><dd><Link href={`/agreements/${next.id}`} className="text-bronze hover:text-walnut">Newer revision</Link></dd></>)}
+              {snap._revision_of && (<><dt className="text-muted">Revises</dt><dd><Link href={`/agreements/${snap._revision_of}`} className="text-accent-ink hover:text-strong">Earlier version</Link></dd></>)}
+              {next && (<><dt className="text-muted">Replaced by</dt><dd><Link href={`/agreements/${next.id}`} className="text-accent-ink hover:text-strong">Newer revision</Link></dd></>)}
             </dl>
           </Card>
         </aside>

@@ -4,9 +4,11 @@ import { STATUS } from "@/lib/agreements/status";
 import { DOC_NAME, type DocType } from "@/lib/agreements/vars";
 import { loadAttention } from "@/lib/dashboard/attention";
 import { loadNavCounts, loadOverview } from "@/lib/dashboard/overview";
+import { loadResults } from "@/lib/dashboard/results";
 import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/supabase/session";
 import { LEAD_COLUMNS, type LeadRow } from "./leads-table";
+import { ResultsStrip } from "./results-strip";
 import { Card, greeting } from "./ui";
 import { LOCALE, TZ } from "@/lib/region";
 
@@ -21,9 +23,9 @@ type Item = { key: string; href: string; kind: string; tone: keyof typeof dot; t
 function SectionHead({ title, href, link = "View all" }: { title: string; href?: string; link?: string }) {
   return (
     <div className="mb-2 flex items-end justify-between gap-3">
-      <h2 className="font-serif text-xl">{title}</h2>
+      <h2 className="font-display text-xl">{title}</h2>
       {href && (
-        <Link href={href} className="text-xs text-bronze hover:text-walnut">
+        <Link href={href} className="text-xs text-accent-ink hover:text-strong">
           {link}
         </Link>
       )}
@@ -44,6 +46,8 @@ export default async function Dashboard() {
     loadOverview(supabase),
     loadNavCounts(supabase),
   ]);
+  // The results are for owners only (decision Q12). A failure here never blocks the to-do list.
+  const results = me?.role === "owner" ? await loadResults(supabase).catch((e) => (console.error("[dashboard] results failed:", e), null)) : null;
 
   const agreementsToAct = o.agreementsReady + o.agreementsToVerify;
   const agreementsHref = o.agreementsToVerify === 0 ? "/agreements?tab=drafts" : o.agreementsReady === 0 ? "/agreements?tab=review" : "/agreements";
@@ -114,7 +118,7 @@ export default async function Dashboard() {
   return (
     <div className="mx-auto grid max-w-6xl gap-6">
       <header>
-        <h1 className="font-serif text-3xl">{greeting(me?.display_name ?? "there")}</h1>
+        <h1 className="font-display text-[26px] leading-tight sm:text-[28px]">{greeting(me?.display_name ?? "there")}</h1>
         <p className="mt-0.5 text-sm text-muted">
           {new Date().toLocaleDateString(LOCALE, { timeZone: TZ, weekday: "long", year: "numeric", month: "long", day: "numeric" })}
         </p>
@@ -123,17 +127,19 @@ export default async function Dashboard() {
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {tiles.map(({ label, value, Icon, href, note }) => (
           <Link key={label} href={href} className="group">
-            <Card className="h-full p-4 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-bronze group-hover:shadow-md">
+            <Card className="h-full p-4 transition-colors duration-150 group-hover:border-accent">
               <div className="flex items-start justify-between gap-2">
                 <p className="eyebrow">{label}</p>
-                <Icon size={16} strokeWidth={1.6} className="shrink-0 text-bronze" />
+                <Icon size={16} strokeWidth={1.6} className="shrink-0 text-accent-ink" />
               </div>
-              <p className="mt-3 font-serif text-4xl leading-none">{value}</p>
+              <p className="mt-3 font-display text-4xl leading-none tabular-nums">{value}</p>
               <p className="mt-2 truncate text-xs text-muted">{note}</p>
             </Card>
           </Link>
         ))}
       </div>
+
+      {results && <ResultsStrip current={results.current} previous={results.previous} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="min-w-0 lg:col-span-2">
@@ -168,7 +174,7 @@ export default async function Dashboard() {
                 key={label}
                 href={href}
                 className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
-                  n === 0 ? "bg-walnut text-cream hover:bg-bronze" : "border border-line bg-card hover:border-bronze"
+                  n === 0 ? "bg-strong text-canvas hover:bg-accent" : "border border-line bg-card hover:border-accent"
                 }`}
               >
                 <Icon size={17} strokeWidth={1.8} /> {label}
@@ -228,7 +234,7 @@ export default async function Dashboard() {
                         {e.needsReply ? (
                           <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">Needs reply</span>
                         ) : (
-                          e.unread && <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-medium text-bronze">Unread</span>
+                          e.unread && <span className="rounded-full bg-highlight/15 px-2 py-0.5 text-[10px] font-medium text-accent-ink">Unread</span>
                         )}
                       </span>
                     </Link>

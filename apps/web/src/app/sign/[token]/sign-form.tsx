@@ -38,7 +38,7 @@ export function SignForm({ token, consent, email, colors }: { token: string; con
           style={{ borderColor: `${colors.accent}88` }}
         />
         {name.trim().length >= 2 && (
-          <p className="mt-2 font-serif text-3xl italic" aria-hidden>{name.trim()}</p>
+          <p className="mt-2 font-display text-3xl italic" aria-hidden>{name.trim()}</p>
         )}
         <p className="mt-1 text-xs opacity-60">Signing as {email}</p>
       </div>

@@ -6,13 +6,13 @@ import { Plus, X } from "lucide-react";
 import { MANUAL_SOURCES, SOURCE_LABELS } from "@/lib/contacts/sources";
 import { createContact } from "./actions";
 
-const input = "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-bronze";
+const input = "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent";
 const label = "mb-1 block text-xs font-medium uppercase tracking-[0.15em] text-muted";
 
 function Submit() {
   const { pending } = useFormStatus();
   return (
-    <button disabled={pending} className="rounded-lg bg-walnut px-5 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-bronze disabled:opacity-60">
+    <button disabled={pending} className="rounded-lg bg-strong px-5 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-accent disabled:opacity-60">
       {pending ? "Adding…" : "Add client"}
     </button>
   );
@@ -27,19 +27,19 @@ export function AddClient() {
       <button
         type="button"
         onClick={() => ref.current?.showModal()}
-        className="inline-flex items-center gap-2 rounded-lg bg-walnut px-4 py-2.5 text-sm font-medium text-cream hover:bg-bronze"
+        className="inline-flex items-center gap-2 rounded-lg bg-strong px-4 py-2.5 text-sm font-medium text-canvas hover:bg-accent"
       >
         <Plus size={16} /> Add client
       </button>
       <dialog
         ref={ref}
         onClick={(e) => e.target === ref.current && ref.current?.close()}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-line bg-cream p-0 text-ink shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-line bg-canvas p-0 text-ink shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
       >
         <form action={action} className="grid gap-4 p-6 sm:grid-cols-2">
           <div className="flex items-start justify-between gap-4 sm:col-span-2">
-            <h2 className="font-serif text-2xl">Add a client</h2>
-            <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-line/60 hover:text-walnut">
+            <h2 className="font-display text-2xl">Add a client</h2>
+            <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-line/60 hover:text-strong">
               <X size={18} />
             </button>
           </div>
@@ -73,7 +73,7 @@ export function AddClient() {
             </select>
           </div>
           <div className="flex justify-end gap-3 sm:col-span-2">
-            <button type="button" onClick={() => ref.current?.close()} className="rounded-lg border border-line px-5 py-2.5 text-sm hover:border-bronze">
+            <button type="button" onClick={() => ref.current?.close()} className="rounded-lg border border-line px-5 py-2.5 text-sm hover:border-accent">
               Cancel
             </button>
             <Submit />

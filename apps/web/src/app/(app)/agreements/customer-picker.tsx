@@ -119,9 +119,9 @@ function Existing() {
                 choose(c);
               }}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center gap-3 border-b border-line px-3.5 py-2.5 text-sm last:border-0 ${i === active ? "bg-cream/80" : ""} ${picked === c.id ? "opacity-60" : ""}`}
+              className={`flex cursor-pointer items-center gap-3 border-b border-line px-3.5 py-2.5 text-sm last:border-0 ${i === active ? "bg-canvas/80" : ""} ${picked === c.id ? "opacity-60" : ""}`}
             >
-              <UserRound size={16} className="shrink-0 text-bronze" />
+              <UserRound size={16} className="shrink-0 text-accent-ink" />
               <span className="min-w-0">
                 <span className="block truncate font-medium">{nameOf(c)}</span>
                 <span className="block truncate text-xs text-muted">{[c.email, c.phone].filter(Boolean).join(" · ") || "No contact details"}</span>
@@ -146,7 +146,7 @@ export function CustomerStep({ startNew = false }: { startNew?: boolean }) {
 
   return (
     <div className="grid gap-4">
-      <div role="tablist" aria-label="Customer type" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-cream/50 p-1">
+      <div role="tablist" aria-label="Customer type" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-canvas/50 p-1">
         {OPTIONS.map(({ key, label, short, Icon }) => (
           <button
             key={key}
@@ -165,7 +165,7 @@ export function CustomerStep({ startNew = false }: { startNew?: boolean }) {
               setMode(next);
               tabs.current[next]?.focus();
             }}
-            className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${mode === key ? "bg-walnut text-cream shadow-sm" : "text-muted hover:text-walnut"}`}
+            className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${mode === key ? "bg-strong text-canvas shadow-sm" : "text-muted hover:text-strong"}`}
           >
             <Icon size={16} />
             <span className="sm:hidden">{short}</span>

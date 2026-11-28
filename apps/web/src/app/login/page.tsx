@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCompany, logoUrl } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { BrandMark } from "../brand-mark";
+import { ClientAccent } from "../client-accent";
 
 async function signIn(formData: FormData) {
   "use server";
@@ -22,15 +23,16 @@ export default async function LoginPage({
   const { error } = await searchParams;
   const company = await getCompany();
   return (
-    <main className="min-h-screen flex items-center justify-center bg-walnut px-4">
+    <main className="app min-h-screen flex items-center justify-center bg-sidebar px-4">
+      <ClientAccent company={company} />
       <form
         action={signIn}
-        className="w-full max-w-sm rounded-lg bg-cream p-8 shadow-xl"
+        className="w-full max-w-sm rounded-xl bg-card p-8 shadow-xl"
       >
         <div className="mb-3">
           <BrandMark brand={{ name: company.name, logo: logoUrl(company) }} className="mx-auto h-auto w-[120px]" />
         </div>
-        <p className="mb-6 text-center text-xs uppercase tracking-[0.3em] text-bronze">Command Centre</p>
+        <p className="mb-6 text-center text-xs uppercase tracking-[0.3em] text-accent-ink">Command Centre</p>
         <label className="block text-sm mb-1" htmlFor="email">
           Email
         </label>
@@ -60,7 +62,7 @@ export default async function LoginPage({
         )}
         <button
           type="submit"
-          className="w-full rounded bg-walnut py-2 font-medium text-cream hover:bg-bronze"
+          className="w-full rounded bg-strong py-2 font-medium text-canvas hover:bg-accent"
         >
           Sign in
         </button>

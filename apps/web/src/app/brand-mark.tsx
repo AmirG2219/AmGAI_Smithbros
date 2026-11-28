@@ -7,6 +7,6 @@ export function BrandMark({ brand, className }: { brand: Brand; className?: stri
     // eslint-disable-next-line @next/next/no-img-element
     <img src={brand.logo} alt={brand.name} className={className} />
   ) : (
-    <span className="block text-center font-serif text-lg leading-tight">{brand.name}</span>
+    <span className="block text-center font-display text-lg leading-tight">{brand.name}</span>
   );
 }

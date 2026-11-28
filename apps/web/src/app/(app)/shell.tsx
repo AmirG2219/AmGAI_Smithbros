@@ -36,7 +36,7 @@ const sidebarStore = store("data-sidebar", "sb-sidebar", "expanded");
 export const preferenceScript = `try{var d=document.documentElement,t=localStorage.getItem("sb-theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.setAttribute("data-theme",t);if(localStorage.getItem("sb-sidebar")==="collapsed")d.setAttribute("data-sidebar","collapsed")}catch(e){}`;
 
 const iconBtn =
-  "inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink/70 outline-none transition-colors hover:bg-line/60 hover:text-ink focus-visible:ring-2 focus-visible:ring-bronze";
+  "inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink/70 outline-none transition-colors hover:bg-line/60 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent";
 
 type User = { name: string; role: string };
 
@@ -88,7 +88,7 @@ export function AppShell({
   }, [drawer]);
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="app flex min-h-dvh">
       <aside
         className="sticky top-0 hidden h-dvh shrink-0 border-r border-white/10 bg-sidebar text-sidebar-fg transition-[width] duration-200 md:block w-[248px] md:collapsed:w-[70px]"
       >
@@ -117,7 +117,7 @@ export function AppShell({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-cream/90 px-3 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-line bg-canvas/90 px-3 backdrop-blur sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <button aria-label="Open menu" onClick={() => setDrawer(true)} className={`${iconBtn} md:hidden`}>
               <Menu size={18} />
@@ -171,7 +171,7 @@ function AccountMenu({ user, signOut }: { user: User; signOut: () => Promise<voi
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((o) => !o)}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-bronze text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-highlight"
       >
         {user.name.slice(0, 1).toUpperCase()}
       </button>

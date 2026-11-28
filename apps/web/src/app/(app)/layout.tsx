@@ -4,6 +4,7 @@ import { loadNavCounts } from "@/lib/dashboard/overview";
 import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/supabase/session";
 import { supportConfig } from "@/lib/support";
+import { ClientAccent } from "../client-accent";
 import { AppShell, preferenceScript } from "./shell";
 
 async function signOut() {
@@ -39,6 +40,7 @@ export default async function AppLayout({
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: preferenceScript }} />
+      <ClientAccent company={company} />
       <AppShell brand={{ name: company.name, logo: logoUrl(company) }} user={{ name: me.display_name, role: me.role }} help={help} counts={counts} signOut={signOut}>
         {children}
       </AppShell>

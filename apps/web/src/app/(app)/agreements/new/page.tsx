@@ -20,7 +20,7 @@ const CHOICES = [
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const uuid = (s?: string) => (s && UUID.test(s) ? s : "");
-const btnOutline = "w-fit rounded-lg border border-walnut px-5 py-2.5 text-sm font-medium hover:bg-walnut hover:text-cream";
+const btnOutline = "w-fit rounded-lg border border-strong px-5 py-2.5 text-sm font-medium hover:bg-strong hover:text-canvas";
 
 type Customer = { id: string; first_name: string; last_name: string | null; email: string | null; phone: string | null };
 const nameOf = (c: Pick<Customer, "first_name" | "last_name">) => [c.first_name, c.last_name].filter(Boolean).join(" ");
@@ -73,18 +73,18 @@ export default async function NewAgreement({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/agreements" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-walnut">
+      <Link href="/agreements" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-strong">
         <ArrowLeft size={14} /> Agreements
       </Link>
       <header className="mb-5">
         <p className="eyebrow">Agreements</p>
-        <h1 className="mt-1 font-serif text-3xl sm:text-4xl">Create agreement</h1>
+        <h1 className="mt-1 font-display text-[26px] leading-tight sm:text-[28px]">Create agreement</h1>
         <p className="mt-1 text-sm text-muted">Pick or add the customer and project, choose the document, then review the details. You&apos;ll preview the PDF before anything is generated or sent.</p>
       </header>
 
       {sp.error && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{sp.error}</p>}
       {sp.notice === "existing" && (
-        <p className="mb-4 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm">That customer was already on file, so the existing record was selected and no duplicate was created.</p>
+        <p className="mb-4 rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-3 text-sm">That customer was already on file, so the existing record was selected and no duplicate was created.</p>
       )}
 
       <div className="grid gap-4">
@@ -94,11 +94,11 @@ export default async function NewAgreement({
           {customer ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm">
-                <Check size={14} className="mr-1.5 inline text-bronze" />
+                <Check size={14} className="mr-1.5 inline text-accent-ink" />
                 <strong>{nameOf(customer)}</strong>
                 <span className="text-muted">{[customer.email, customer.phone].filter(Boolean).map((x) => ` · ${x}`).join("")}</span>
               </p>
-              <Link href="/agreements/new" className="text-sm text-bronze hover:text-walnut">Change</Link>
+              <Link href="/agreements/new" className="text-sm text-accent-ink hover:text-strong">Change</Link>
             </div>
           ) : (
             <CustomerStep startNew={!!sp.error} />
@@ -112,12 +112,12 @@ export default async function NewAgreement({
             {proj ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm">
-                  <Check size={14} className="mr-1.5 inline text-bronze" />
+                  <Check size={14} className="mr-1.5 inline text-accent-ink" />
                   <strong>{projName || pretty(proj.project_type)}</strong>
                   {projName && <span className="text-muted"> · {pretty(proj.project_type)}</span>}
                   <span className="text-muted">{[proj.site_address_line1, proj.site_city].filter(Boolean).map((x) => ` · ${x}`).join("")}</span>
                 </p>
-                <Link href={`/agreements/new?customer=${customer.id}${choice ? `&docs=${choice.key}` : ""}`} className="text-sm text-bronze hover:text-walnut">Change</Link>
+                <Link href={`/agreements/new?customer=${customer.id}${choice ? `&docs=${choice.key}` : ""}`} className="text-sm text-accent-ink hover:text-strong">Change</Link>
               </div>
             ) : (
               <ProjectStep key={customer.id} customerId={customer.id} docs={choice?.key ?? ""} initial={projects} total={projectTotal} />
@@ -134,21 +134,21 @@ export default async function NewAgreement({
               <p className="eyebrow mb-3">{step(3, "Agreement type")}</p>
               <div role="radiogroup" aria-label="Agreement type" className="grid gap-2.5 sm:grid-cols-3">
                 {CHOICES.map(({ key, label, blurb, next, Icon }) => (
-                  <label key={key} className="relative flex min-h-28 cursor-pointer flex-col gap-1 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-bronze has-[:checked]:border-bronze has-[:checked]:bg-bronze/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-bronze/50">
+                  <label key={key} className="relative flex min-h-28 cursor-pointer flex-col gap-1 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-accent/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/50">
                     <input type="radio" name="docs" value={key} required defaultChecked={sp.docs === key} className="peer sr-only" />
-                    <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full border border-line text-transparent transition-colors peer-checked:border-bronze peer-checked:bg-bronze peer-checked:text-cream" aria-hidden>
+                    <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full border border-line text-transparent transition-colors peer-checked:border-accent peer-checked:bg-accent peer-checked:text-canvas" aria-hidden>
                       <Check size={12} strokeWidth={3} />
                     </span>
-                    <Icon size={22} strokeWidth={1.5} className="mb-1 text-bronze" />
+                    <Icon size={22} strokeWidth={1.5} className="mb-1 text-accent-ink" />
                     <span className="pr-6 text-sm font-medium">{label}</span>
                     <span className="text-xs text-muted">{blurb}</span>
-                    <span className="mt-1 text-xs text-bronze">{next}</span>
+                    <span className="mt-1 text-xs text-accent-ink">{next}</span>
                   </label>
                 ))}
               </div>
             </Card>
             <div className="flex flex-wrap items-center gap-3">
-              <Link href={`/agreements/new?customer=${customer.id}${choice ? `&docs=${choice.key}` : ""}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-walnut">
+              <Link href={`/agreements/new?customer=${customer.id}${choice ? `&docs=${choice.key}` : ""}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-strong">
                 <ArrowLeft size={14} /> Back to project
               </Link>
               <button className={btnOutline}>{ready ? "Update selection" : "Continue"}</button>

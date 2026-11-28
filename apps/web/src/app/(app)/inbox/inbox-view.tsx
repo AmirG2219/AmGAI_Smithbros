@@ -44,9 +44,9 @@ import { LOCALE, TZ } from "@/lib/region";
 // The inbox lives in the browser: the list, every email's details and its draft are loaded once, so opening an email,
 // switching between emails and closing one are instant. Only saving, sending and rewriting talk to the server.
 
-const input = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-bronze";
+const input = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
 const btn = "inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
-const ghost = `${btn} border border-line bg-surface hover:border-bronze disabled:hover:border-line`;
+const ghost = `${btn} border border-line bg-surface hover:border-accent disabled:hover:border-line`;
 
 const NOTICES: Record<string, string> = {
   drafted: "A suggested reply is ready. Read it and edit anything before you send.",
@@ -98,7 +98,7 @@ const PREVIEWABLE = /\.(png|jpe?g|gif|webp|pdf)$/i;
 // The files that came with an email. Each says what can be done with it: preview and download, download only, or neither.
 function Attachments({ files }: { files: AttachT[] }) {
   if (files.length === 0) return null;
-  const act = "inline-flex items-center gap-1 rounded-md border border-line bg-cream/60 px-2 py-0.5 text-xs font-medium text-bronze hover:border-bronze";
+  const act = "inline-flex items-center gap-1 rounded-md border border-line bg-canvas/60 px-2 py-0.5 text-xs font-medium text-accent-ink hover:border-accent";
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
       {files.map((f) => {
@@ -106,7 +106,7 @@ function Attachments({ files }: { files: AttachT[] }) {
         const stored = f.stored !== false;
         const previewable = stored && !risky && PREVIEWABLE.test(f.filename);
         return (
-          <div key={f.id} className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border px-3 py-1.5 text-sm ${stored ? "border-line bg-surface" : "border-dashed border-[#c9b9a3] bg-cream/40"}`}>
+          <div key={f.id} className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border px-3 py-1.5 text-sm ${stored ? "border-line bg-surface" : "border-dashed border-line bg-canvas/40"}`}>
             <Paperclip size={13} className="shrink-0" />
             <span className="min-w-0 max-w-full flex-1 truncate" title={f.filename}>{f.filename}</span>
             <span className="text-xs text-subtle">{kb(f.size_bytes)}</span>
@@ -138,7 +138,7 @@ function Attachments({ files }: { files: AttachT[] }) {
 function HtmlBody({ html }: { html: string }) {
   const doc =
     '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; font-src data:">' +
-    '<base target="_blank"><style>body{font:14px/1.55 Arial,Helvetica,sans-serif;color:#211a16;margin:12px;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}a{color:#8a5f2b}</style>' +
+    '<base target="_blank"><style>body{font:14px/1.55 Arial,Helvetica,sans-serif;color:#1b1b1a;margin:12px;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}a{color:#2f5aa8}</style>' +
     html;
   return (
     <iframe
@@ -163,7 +163,7 @@ function Skeleton() {
 function MessageCard({ m, defaultOpen }: { m: MsgT; defaultOpen: boolean }) {
   const mine = m.direction === "outbound";
   return (
-    <details open={defaultOpen} className={`group rounded-xl border ${mine ? "border-bronze/30 bg-cream/70" : "border-line bg-surface"}`}>
+    <details open={defaultOpen} className={`group rounded-xl border ${mine ? "border-accent/30 bg-canvas/70" : "border-line bg-surface"}`}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2 text-xs text-subtle">
         <span className="min-w-0 truncate" suppressHydrationWarning>
           <span className="font-medium text-ink">{mine ? "You" : m.from_name || m.from_address}</span> · {long(m.occurred_at)}
@@ -205,10 +205,10 @@ function LinkCard({
     const projectLine = p ? [p.project_type?.replaceAll("_", " "), where, p.stage?.replaceAll("_", " ")].filter(Boolean).join(" · ") : "Linked project";
     const lab = "text-[11px] font-medium uppercase tracking-[0.15em] text-subtle";
     return (
-      <div className="grid gap-x-6 gap-y-2 rounded-xl border border-bronze/30 bg-cream/60 px-4 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-center">
+      <div className="grid gap-x-6 gap-y-2 rounded-xl border border-accent/30 bg-canvas/60 px-4 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-center">
         <div className="min-w-0">
           <p className={lab}>Customer</p>
-          <Link href={`/contacts/${c.id}`} className="block truncate font-medium text-bronze hover:underline">{name}</Link>
+          <Link href={`/contacts/${c.id}`} className="block truncate font-medium text-accent-ink hover:underline">{name}</Link>
           {contact && <p className="truncate text-xs text-subtle">{contact}</p>}
         </div>
         {(p || email.project_id) && (
@@ -217,7 +217,7 @@ function LinkCard({
               <p className={lab}>Project</p>
               <p className="truncate capitalize">{projectLine}</p>
             </div>
-            <Link href={`/leads/${p?.id ?? email.project_id}`} className="justify-self-start rounded-lg bg-walnut px-3.5 py-1.5 text-sm font-medium text-cream hover:bg-bronze sm:justify-self-end">
+            <Link href={`/leads/${p?.id ?? email.project_id}`} className="justify-self-start rounded-lg bg-strong px-3.5 py-1.5 text-sm font-medium text-canvas hover:bg-accent sm:justify-self-end">
               Open lead
             </Link>
           </>
@@ -271,7 +271,7 @@ function LinkCard({
           <input value={first} onChange={(e) => setFirst(e.target.value)} placeholder="First name" aria-label="First name" required className={input} />
           <input value={last} onChange={(e) => setLast(e.target.value)} placeholder="Last name" aria-label="Last name" className={input} />
           <div className="flex gap-2">
-            <button disabled={busy} className={`${btn} bg-walnut text-cream hover:bg-bronze`}>{busy ? "Adding…" : `Add ${email.from_address}`}</button>
+            <button disabled={busy} className={`${btn} bg-strong text-canvas hover:bg-accent`}>{busy ? "Adding…" : `Add ${email.from_address}`}</button>
             <button type="button" onClick={() => setAdding(false)} className={ghost}>Cancel</button>
           </div>
           {err && <p className="text-xs text-red-700 sm:col-span-3">{err}</p>}
@@ -323,7 +323,7 @@ function Composer({
         </details>
       )}
       {draft.status === "failed" && draft.error_summary && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{draft.error_summary}</p>}
-      {draft.source === "ai" && <p className="text-xs text-bronze">Suggested by the assistant. Read it and edit anything. Nothing is sent until you press Send.</p>}
+      {draft.source === "ai" && <p className="text-xs text-accent-ink">Suggested by the assistant. Read it and edit anything. Nothing is sent until you press Send.</p>}
       <input aria-label="Subject" value={subject} onChange={(e) => edit(() => setSubject(e.target.value))} className={input} />
       <textarea aria-label="Message" rows={3} value={body} onChange={(e) => edit(() => setBody(e.target.value))} className={`${input} max-h-56 resize-y leading-relaxed`} />
       <div className="flex flex-wrap items-center gap-2">
@@ -331,7 +331,7 @@ function Composer({
           disabled={busy || !connected}
           onClick={() => onSend(subject, body)}
           title={connected ? undefined : "Gmail isn't connected yet"}
-          className={`${btn} bg-walnut text-cream hover:bg-bronze disabled:hover:bg-walnut`}
+          className={`${btn} bg-strong text-canvas hover:bg-accent disabled:hover:bg-strong`}
         >
           <Send size={14} /> {busy ? "Working…" : "Send reply"}
         </button>
@@ -348,12 +348,12 @@ function Composer({
         <button disabled={!ai || busy} onClick={() => onImprove(body)} title={ai ? "Rewrite this draft" : "Available once AI is set up"} className={ghost}>
           <Sparkles size={14} /> Improve
         </button>
-        <button disabled={busy} onClick={onDiscard} className="px-2 py-2 text-sm text-subtle underline hover:text-walnut">
+        <button disabled={busy} onClick={onDiscard} className="px-2 py-2 text-sm text-subtle underline hover:text-strong">
           Discard
         </button>
         <span className="ml-auto text-xs text-subtle">{saved ? "Saved" : "Unsaved changes"}</span>
       </div>
-      {!connected && <p className="text-xs text-bronze">Gmail isn&apos;t connected yet, so Send is off. Your draft is kept and can be sent once it is.</p>}
+      {!connected && <p className="text-xs text-accent-ink">Gmail isn&apos;t connected yet, so Send is off. Your draft is kept and can be sent once it is.</p>}
     </div>
   );
 }
@@ -542,7 +542,7 @@ export function InboxView(props: Props) {
     <div className="flex flex-col gap-3 lg:h-[calc(100dvh-8.5rem)]">
       {/* Title, search and Compose. On a phone, an open email takes the whole screen, so these step aside. */}
       <div className={`flex-wrap items-center gap-3 ${hasPanel ? "hidden lg:flex" : "flex"}`}>
-        <h1 className="font-serif text-3xl">Inbox</h1>
+        <h1 className="font-display text-[26px] leading-tight sm:text-[28px]">Inbox</h1>
         <form action="/inbox" className="relative order-last min-w-0 basis-full sm:order-none sm:basis-auto sm:flex-1 sm:max-w-sm">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
           <input
@@ -550,10 +550,10 @@ export function InboxView(props: Props) {
             defaultValue={query}
             placeholder="Search all mail"
             aria-label="Search all mail"
-            className="w-full rounded-full border border-line bg-surface py-2 pl-9 pr-9 text-sm outline-none focus:border-bronze"
+            className="w-full rounded-full border border-line bg-surface py-2 pl-9 pr-9 text-sm outline-none focus:border-accent"
           />
           {query && (
-            <Link href="/inbox" aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-subtle hover:text-walnut">
+            <Link href="/inbox" aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-subtle hover:text-strong">
               <X size={14} />
             </Link>
           )}
@@ -565,7 +565,7 @@ export function InboxView(props: Props) {
               setNewMail(false);
               router.refresh();
             }}
-            className="inline-flex items-center gap-2 rounded-full bg-gold/20 px-3.5 py-1.5 text-sm text-walnut transition-colors hover:bg-gold/30"
+            className="inline-flex items-center gap-2 rounded-full bg-highlight/20 px-3.5 py-1.5 text-sm text-strong transition-colors hover:bg-highlight/30"
           >
             <RefreshCw size={14} /> New mail. Show it
           </button>
@@ -575,7 +575,7 @@ export function InboxView(props: Props) {
             setComposing(true);
             setSelected(null);
           }}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-walnut px-4 py-2 text-sm font-medium text-cream hover:bg-bronze"
+          className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-strong px-4 py-2 text-sm font-medium text-canvas hover:bg-accent"
         >
           <Plus size={16} /> Compose
         </button>
@@ -589,11 +589,11 @@ export function InboxView(props: Props) {
             role="tab"
             aria-selected={tab === t.key}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1 text-sm ${
-              tab === t.key ? "border-walnut bg-walnut text-cream" : "border-line bg-card text-subtle hover:text-walnut"
+              tab === t.key ? "border-strong bg-strong text-canvas" : "border-line bg-card text-subtle hover:text-strong"
             }`}
           >
             {t.label}
-            {t.count > 0 && <span className={`rounded-full px-1.5 text-xs ${tab === t.key ? "bg-cream/20" : "bg-line"}`}>{t.count}</span>}
+            {t.count > 0 && <span className={`rounded-full px-1.5 text-xs ${tab === t.key ? "bg-canvas/20" : "bg-line"}`}>{t.count}</span>}
           </Link>
         ))}
       </div>
@@ -614,7 +614,7 @@ export function InboxView(props: Props) {
             ) : (
               <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
                 {waiting.map((w) => (
-                  <li key={w.emailId} className={`rounded-xl border bg-card p-3 transition-colors hover:border-bronze ${selected === w.emailId ? "border-bronze bg-cream/60" : "border-line"}`}>
+                  <li key={w.emailId} className={`rounded-xl border bg-card p-3 transition-colors hover:border-accent ${selected === w.emailId ? "border-accent bg-canvas/60" : "border-line"}`}>
                     <button onClick={() => open(w.emailId)} className="block w-full text-left">
                       <p className="truncate text-sm font-medium">{w.name}</p>
                       <p className="truncate text-sm">{w.subject || "(no subject)"}</p>
@@ -622,7 +622,7 @@ export function InboxView(props: Props) {
                         <CalendarClock size={13} /> You replied {w.daysWaiting} days ago. No answer yet.
                       </p>
                     </button>
-                    <button onClick={() => doFollowUp(w)} className="mt-2 rounded-lg bg-walnut px-3 py-1 text-xs font-medium text-cream hover:bg-bronze">
+                    <button onClick={() => doFollowUp(w)} className="mt-2 rounded-lg bg-strong px-3 py-1 text-xs font-medium text-canvas hover:bg-accent">
                       Draft a follow-up
                     </button>
                   </li>
@@ -650,13 +650,13 @@ export function InboxView(props: Props) {
                     <button
                       onClick={() => open(e.id)}
                       aria-current={selected === e.id}
-                      className={`relative block w-full overflow-hidden rounded-xl border py-2.5 pl-4 pr-3 text-left transition-colors before:absolute before:inset-y-0 before:left-0 before:w-1 hover:border-bronze ${pr.edge} ${
-                        selected === e.id ? "border-bronze bg-cream/70" : unread ? "border-line bg-surface" : "border-line bg-card"
+                      className={`relative block w-full overflow-hidden rounded-xl border py-2.5 pl-4 pr-3 text-left transition-colors before:absolute before:inset-y-0 before:left-0 before:w-1 hover:border-accent ${pr.edge} ${
+                        selected === e.id ? "border-accent bg-canvas/70" : unread ? "border-line bg-surface" : "border-line bg-card"
                       }`}
                     >
                       <span className="flex items-center justify-between gap-2">
                         <span className={`flex min-w-0 items-center gap-1.5 text-sm ${unread ? "font-semibold" : "font-medium"}`}>
-                          {unread && <span aria-label="Unread" className="h-2 w-2 shrink-0 rounded-full bg-bronze" />}
+                          {unread && <span aria-label="Unread" className="h-2 w-2 shrink-0 rounded-full bg-accent" />}
                           <span className="truncate">{who}</span>
                         </span>
                         <span className="shrink-0 text-xs text-subtle" suppressHydrationWarning>{short(e.occurred_at)}</span>
@@ -665,7 +665,7 @@ export function InboxView(props: Props) {
                       <span className="block truncate text-xs text-subtle">{e.summary ?? e.body_text.replace(/\s+/g, " ").slice(0, 120)}</span>
                       {(sent || hasDraft || unread || needsReply || (e.priority === "urgent" || e.priority === "high") || cat || e.message_attachments?.length > 0 || e.analysis_status === "pending") && (
                         <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                          {unread && <span className="rounded-full bg-bronze px-2 py-0.5 text-xs font-semibold text-white">Unread</span>}
+                          {unread && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white">Unread</span>}
                           {needsReply && <span className="rounded-full border border-[#C2482F]/50 bg-[#FBEDE8] px-2 py-0.5 text-xs font-medium text-[#A23A25]">Needs reply</span>}
                           {hasDraft && (
                             <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#8A5F0F]/60 bg-[#F8EBCB] px-2 py-0.5 text-xs font-medium text-[#7A5410]">
@@ -673,7 +673,7 @@ export function InboxView(props: Props) {
                             </span>
                           )}
                           {sent && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-walnut px-2 py-0.5 text-xs font-medium text-cream">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-strong px-2 py-0.5 text-xs font-medium text-canvas">
                               <Send size={10} /> Sent
                             </span>
                           )}
@@ -707,7 +707,7 @@ export function InboxView(props: Props) {
           >
             {!selected ? (
               <div className="m-auto grid justify-items-center gap-2 px-6 text-center text-sm text-subtle">
-                <InboxIcon size={28} className="text-bronze" />
+                <InboxIcon size={28} className="text-accent-ink" />
                 <p>Pick an email to read the conversation and reply.</p>
                 <p className="text-xs">Or press Compose to write a new message.</p>
               </div>
@@ -718,9 +718,9 @@ export function InboxView(props: Props) {
                 {/* Header and actions stay in view; only the conversation scrolls. */}
                 <div className="border-b border-line px-4 py-3">
                   <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-walnut font-serif text-gold">{initials(sender.replace(/^To: /, ""))}</span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-strong font-display text-highlight">{initials(sender.replace(/^To: /, ""))}</span>
                     <div className="min-w-0 flex-1 basis-40">
-                      <h2 className="truncate font-serif text-xl leading-tight">{email.subject || "(no subject)"}</h2>
+                      <h2 className="truncate font-display text-xl leading-tight">{email.subject || "(no subject)"}</h2>
                       <p className="truncate text-xs text-subtle" suppressHydrationWarning>
                         {sender}
                         {email.direction === "inbound" && email.from_name ? ` <${email.from_address}>` : ""} · {long(email.occurred_at)}
@@ -748,7 +748,7 @@ export function InboxView(props: Props) {
                     </div>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {email.direction === "outbound" && <span className="rounded-full bg-walnut/10 px-2.5 py-0.5 text-xs font-medium text-walnut">Sent</span>}
+                    {email.direction === "outbound" && <span className="rounded-full bg-strong/10 px-2.5 py-0.5 text-xs font-medium text-strong">Sent</span>}
                     {email.priority && email.priority !== "normal" && email.priority !== "low" && (
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${priorityOf(email.priority).chip}`}>{priorityOf(email.priority).label}</span>
                     )}
@@ -761,10 +761,10 @@ export function InboxView(props: Props) {
                 <div className="min-h-0 overflow-y-auto px-4 py-3">
                   <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
                     <LinkCard key={`${email.id}:${links[email.id]?.contact?.id ?? ""}`} email={email} info={links[email.id]} onCreate={doCreateContact} onLink={doLinkProject} />
-                    {notice && NOTICES[notice] && <p className="rounded-lg border border-gold/40 bg-gold/10 px-3.5 py-2 text-sm" role="status">{NOTICES[notice]}</p>}
+                    {notice && NOTICES[notice] && <p className="rounded-lg border border-highlight/40 bg-highlight/10 px-3.5 py-2 text-sm" role="status">{NOTICES[notice]}</p>}
 
                     {showSummary && (
-                      <div className="rounded-xl border border-gold/40 bg-gold/[0.07] px-3.5 py-2.5 text-sm">
+                      <div className="rounded-xl border border-highlight/40 bg-highlight/[0.07] px-3.5 py-2.5 text-sm">
                         {email.summary ? (
                           <>
                             <p className="leading-relaxed">{email.summary}</p>
@@ -788,7 +788,7 @@ export function InboxView(props: Props) {
                         <HtmlBody html={email.body_html} />
                         <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-subtle">
                           <span>Pictures are hidden to protect your privacy.</span>
-                          <button onClick={() => setShowPlain(true)} className="underline hover:text-walnut">
+                          <button onClick={() => setShowPlain(true)} className="underline hover:text-strong">
                             Show as plain text
                           </button>
                         </p>
@@ -798,7 +798,7 @@ export function InboxView(props: Props) {
                         <>
                           <MessageCard key={latest.id} m={latest} defaultOpen />
                           {email.body_html && latest.id === email.id && (
-                            <button onClick={() => setShowPlain(false)} className="w-fit text-xs text-subtle underline hover:text-walnut">
+                            <button onClick={() => setShowPlain(false)} className="w-fit text-xs text-subtle underline hover:text-strong">
                               Show formatted
                             </button>
                           )}
@@ -810,7 +810,7 @@ export function InboxView(props: Props) {
                 </div>
 
                 {email.direction === "inbound" && (
-                  <div className="max-h-[32dvh] shrink-0 lg:max-h-[45dvh] overflow-y-auto border-t border-line bg-cream/50 px-4 py-3">
+                  <div className="max-h-[32dvh] shrink-0 lg:max-h-[45dvh] overflow-y-auto border-t border-line bg-canvas/50 px-4 py-3">
                     <div className="mb-2 flex flex-wrap items-center gap-1.5">
                       <span className="mr-1 text-xs font-medium uppercase tracking-[0.15em] text-subtle">Reply</span>
                       {/* AI actions: off until an AI key is added. Anything they produce is a draft that a person reviews. */}
@@ -848,10 +848,10 @@ export function InboxView(props: Props) {
                       <div className="flex flex-wrap items-center gap-2">
                         {sentDraft && (
                           <p className="flex items-center gap-1.5 text-sm" suppressHydrationWarning>
-                            <Check size={15} className="text-bronze" /> Reply sent {sentDraft.sent_at ? long(sentDraft.sent_at) : ""}.
+                            <Check size={15} className="text-accent-ink" /> Reply sent {sentDraft.sent_at ? long(sentDraft.sent_at) : ""}.
                           </p>
                         )}
-                        <button disabled={pending} onClick={doBlank} className={`${btn} bg-walnut text-cream hover:bg-bronze`}>
+                        <button disabled={pending} onClick={doBlank} className={`${btn} bg-strong text-canvas hover:bg-accent`}>
                           <PenLine size={14} /> {sentDraft ? "Write another reply" : "Write reply"}
                         </button>
                         {email.status !== "open" && <span className="text-xs text-subtle">This email is closed. You can still write a reply.</span>}

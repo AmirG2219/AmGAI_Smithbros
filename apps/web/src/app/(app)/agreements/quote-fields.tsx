@@ -39,7 +39,7 @@ const SERVICE_IDEAS = [
   "Removal of existing flooring",
 ];
 
-const small = "rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium hover:border-bronze";
+const small = "rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium hover:border-accent";
 
 // Shown only when a work contract has no accepted final quote yet. Staff type in what was agreed with the customer;
 // nothing is pre-filled or priced here, and the quote is only recorded as accepted if the confirmation box is ticked.
@@ -86,7 +86,7 @@ export function QuoteFields({ saveKey = "" }: { saveKey?: string }) {
   const tax = ready ? cents((cents(s) * r) / 100) : 0;
 
   return (
-    <Card className="border-bronze/40 p-4 sm:p-5">
+    <Card className="border-accent/40 p-4 sm:p-5">
       <p className="eyebrow mb-1">Agreed scope and price</p>
       <p className="mb-4 text-sm text-muted">
         This project has no accepted final quote yet. Record the work and price you agreed with the customer; it is saved as the accepted final quote the contract is built from.
@@ -94,14 +94,14 @@ export function QuoteFields({ saveKey = "" }: { saveKey?: string }) {
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className={labelCls + " mb-0"}>Scope of work</p>
-        <div role="group" aria-label="How to describe the work" className="inline-flex rounded-lg border border-line bg-cream/50 p-0.5 text-xs font-medium">
+        <div role="group" aria-label="How to describe the work" className="inline-flex rounded-lg border border-line bg-canvas/50 p-0.5 text-xs font-medium">
           {(["rooms", "written"] as const).map((m) => (
             <button
               key={m}
               type="button"
               aria-pressed={d.mode === m}
               onClick={() => patch({ mode: m })}
-              className={`rounded-md px-3 py-1.5 transition-colors ${d.mode === m ? "bg-walnut text-cream" : "text-muted hover:text-walnut"}`}
+              className={`rounded-md px-3 py-1.5 transition-colors ${d.mode === m ? "bg-strong text-canvas" : "text-muted hover:text-strong"}`}
             >
               {m === "rooms" ? "By area" : "Written scope"}
             </button>
@@ -129,7 +129,7 @@ export function QuoteFields({ saveKey = "" }: { saveKey?: string }) {
                   />
                 </div>
                 {d.areas.length > 1 && (
-                  <button type="button" onClick={() => patch({ areas: d.areas.filter((_, k) => k !== i) })} aria-label={`Remove area ${a.name || i + 1}`} className="mb-0.5 rounded-lg p-2 text-muted hover:bg-cream hover:text-walnut">
+                  <button type="button" onClick={() => patch({ areas: d.areas.filter((_, k) => k !== i) })} aria-label={`Remove area ${a.name || i + 1}`} className="mb-0.5 rounded-lg p-2 text-muted hover:bg-canvas hover:text-strong">
                     <X size={16} />
                   </button>
                 )}
@@ -137,7 +137,7 @@ export function QuoteFields({ saveKey = "" }: { saveKey?: string }) {
 
               <ul className="mt-3 grid gap-2.5">
                 {a.services.map((sv, j) => (
-                  <li key={j} className="rounded-lg border border-line bg-cream/40 p-3">
+                  <li key={j} className="rounded-lg border border-line bg-canvas/40 p-3">
                     <div className="grid grid-cols-2 gap-2">
                       <div className="col-span-2">
                         <label className={labelCls} htmlFor={`svc-${i}-${j}`}>Service</label>
@@ -172,7 +172,7 @@ export function QuoteFields({ saveKey = "" }: { saveKey?: string }) {
                       </div>
                     </div>
                     <details className="group mt-2" open={!!(sv.materials || sv.notes)}>
-                      <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-bronze [&::-webkit-details-marker]:hidden">
+                      <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-accent-ink [&::-webkit-details-marker]:hidden">
                         <ChevronDown size={14} className="transition-transform group-open:rotate-180" /> Materials, finish and notes (optional)
                       </summary>
                       <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -187,7 +187,7 @@ export function QuoteFields({ saveKey = "" }: { saveKey?: string }) {
                       </div>
                     </details>
                     {a.services.length > 1 && (
-                      <button type="button" onClick={() => setArea(i, { services: a.services.filter((_, k) => k !== j) })} className="mt-2 text-xs text-muted hover:text-walnut">
+                      <button type="button" onClick={() => setArea(i, { services: a.services.filter((_, k) => k !== j) })} className="mt-2 text-xs text-muted hover:text-strong">
                         Remove this service
                       </button>
                     )}
@@ -199,7 +199,7 @@ export function QuoteFields({ saveKey = "" }: { saveKey?: string }) {
               </button>
             </fieldset>
           ))}
-          <button type="button" onClick={() => patch({ areas: [...d.areas, newArea()] })} className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-dashed border-bronze px-3.5 py-2 text-sm font-medium text-bronze hover:bg-bronze/10">
+          <button type="button" onClick={() => patch({ areas: [...d.areas, newArea()] })} className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-dashed border-accent px-3.5 py-2 text-sm font-medium text-accent-ink hover:bg-accent/10">
             <Plus size={15} /> Add another area
           </button>
           <datalist id="area-ideas">{AREA_IDEAS.map((x) => <option key={x} value={x} />)}</datalist>
@@ -224,8 +224,8 @@ export function QuoteFields({ saveKey = "" }: { saveKey?: string }) {
       </p>
       {scopeText && (
         <details className="mt-1 text-sm">
-          <summary className="cursor-pointer text-xs font-medium text-bronze">Preview wording in the contract</summary>
-          <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-cream px-3 py-2 font-sans text-xs">{scopeText}</pre>
+          <summary className="cursor-pointer text-xs font-medium text-accent-ink">Preview wording in the contract</summary>
+          <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-canvas px-3 py-2 font-sans text-xs">{scopeText}</pre>
         </details>
       )}
 
@@ -245,7 +245,7 @@ export function QuoteFields({ saveKey = "" }: { saveKey?: string }) {
         </div>
       </div>
       {ready && (
-        <p className="mt-3 rounded-lg bg-cream px-3 py-2 text-sm">
+        <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-sm">
           Tax {money(tax)} · <strong>Total {money(cents(s) + tax)}</strong>
         </p>
       )}

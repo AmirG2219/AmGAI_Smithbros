@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Card, PageHeader } from "../../../ui";
 import { draftEmailAction, sendEmailAction } from "./actions";
 
-const input = "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-bronze";
+const input = "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent";
 const label = "mb-1 block text-xs font-medium uppercase tracking-[0.15em] text-muted";
 
 const errors: Record<string, string> = {
@@ -54,7 +54,7 @@ export default async function ComposeEmail({
 
   return (
     <div>
-      <Link href={`/leads/${id}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-walnut">
+      <Link href={`/leads/${id}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-strong">
         <ArrowLeft size={14} /> Back to lead
       </Link>
       <PageHeader eyebrow="Lead" title={`Email ${lead.ctx.firstName}`} />
@@ -63,7 +63,7 @@ export default async function ComposeEmail({
         <p className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{errors[sp.error]}</p>
       )}
       {sp.ai && (
-        <p className="mb-5 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm">
+        <p className="mb-5 rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-3 text-sm">
           AI wrote this draft. Read it and edit anything before you send.
         </p>
       )}
@@ -78,8 +78,8 @@ export default async function ComposeEmail({
                 href={`/leads/${id}/email?t=${t.key}`}
                 className={`rounded-full border px-4 py-1.5 text-sm ${
                   kind === t.key && !sp.subject && !sp.body
-                    ? "border-walnut bg-walnut text-cream"
-                    : "border-line bg-card text-muted hover:text-walnut"
+                    ? "border-strong bg-strong text-canvas"
+                    : "border-line bg-card text-muted hover:text-strong"
                 }`}
               >
                 {t.label}
@@ -100,7 +100,7 @@ export default async function ComposeEmail({
                   className={input}
                 />
               </div>
-              <button className="inline-flex w-fit items-center gap-2 rounded-lg border border-bronze px-4 py-2 text-sm text-bronze hover:bg-bronze hover:text-cream">
+              <button className="inline-flex w-fit items-center gap-2 rounded-lg border border-accent px-4 py-2 text-sm text-accent-ink hover:bg-accent hover:text-canvas">
                 <Sparkles size={15} /> Draft with AI
               </button>
             </form>
@@ -126,15 +126,15 @@ export default async function ComposeEmail({
               <p className="mt-1 text-xs text-muted">Your name and &ldquo;{company.name}&rdquo; are added at the end automatically.</p>
             </div>
             {!emailEnabled() && (
-              <p className="text-xs text-bronze">Email sending is off in this environment, so sending won&apos;t go out yet.</p>
+              <p className="text-xs text-accent-ink">Email sending is off in this environment, so sending won&apos;t go out yet.</p>
             )}
             {emailEnabled() && !replyToConfigured() && (
-              <p className="text-xs text-bronze">The company inbox address (INBOX_ADDRESS) is not set, so sending is blocked until it is.</p>
+              <p className="text-xs text-accent-ink">The company inbox address (INBOX_ADDRESS) is not set, so sending is blocked until it is.</p>
             )}
           </Card>
           <button
             disabled={!lead.email}
-            className="mt-5 rounded-lg bg-walnut px-6 py-3 text-sm font-medium text-cream hover:bg-bronze disabled:opacity-50"
+            className="mt-5 rounded-lg bg-strong px-6 py-3 text-sm font-medium text-canvas hover:bg-accent disabled:opacity-50"
           >
             Send email
           </button>

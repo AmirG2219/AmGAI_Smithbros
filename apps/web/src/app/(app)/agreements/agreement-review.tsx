@@ -23,7 +23,7 @@ function Hidden({ values }: { values: Record<string, string> }) {
 }
 
 function Section({ title, onEdit, href, children }: { title: string; onEdit?: () => void; href?: string; children: React.ReactNode }) {
-  const cls = "text-sm text-bronze hover:text-walnut";
+  const cls = "text-sm text-accent-ink hover:text-strong";
   return (
     <Card className="p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -53,7 +53,7 @@ const Missing = ({ children = "Not entered yet" }: { children?: string }) => <sp
 function Generate({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button disabled={disabled || pending} className="rounded-lg bg-walnut px-6 py-3 text-sm font-medium text-cream transition-colors hover:bg-bronze disabled:opacity-60">
+    <button disabled={disabled || pending} className="rounded-lg bg-strong px-6 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent disabled:opacity-60">
       {pending ? "Generating documents…" : "Generate documents"}
     </button>
   );
@@ -79,7 +79,7 @@ function ReviewPanel({ review, edit, links }: { review: Review; edit: () => void
           ]}
         />
         <p className="mt-2 text-xs text-muted">
-          <Link href={links.project} className="text-bronze hover:text-walnut">Change project</Link> · <Link href={links.type} className="text-bronze hover:text-walnut">Change agreement type</Link>
+          <Link href={links.project} className="text-accent-ink hover:text-strong">Change project</Link> · <Link href={links.type} className="text-accent-ink hover:text-strong">Change agreement type</Link>
         </p>
       </Section>
 
@@ -119,13 +119,13 @@ function ReviewPanel({ review, edit, links }: { review: Review; edit: () => void
           {docs.map((d) => (
             <li key={d.type} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm">
               <span>
-                <Check size={14} className="mr-1.5 inline text-bronze" />
+                <Check size={14} className="mr-1.5 inline text-accent-ink" />
                 <strong>{d.name}</strong>
                 {d.placeholder && <span className="ml-2 rounded-full border border-amber-300 px-2 py-0.5 text-[11px] text-amber-800 dark:text-amber-300">Placeholder template</span>}
               </span>
               <form method="post" action="/api/agreements/preview-draft" target="_blank">
                 <Hidden values={{ ...values, type: d.type }} />
-                <button className="inline-flex items-center gap-1.5 text-bronze hover:text-walnut"><Eye size={14} /> Preview PDF</button>
+                <button className="inline-flex items-center gap-1.5 text-accent-ink hover:text-strong"><Eye size={14} /> Preview PDF</button>
               </form>
             </li>
           ))}
@@ -154,7 +154,7 @@ function ReviewPanel({ review, edit, links }: { review: Review; edit: () => void
         <Hidden values={values} />
         {gen?.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{gen.error}</p>}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={edit} className="inline-flex items-center gap-1 text-sm text-muted hover:text-walnut"><ArrowLeft size={14} /> Back to details</button>
+          <button type="button" onClick={edit} className="inline-flex items-center gap-1 text-sm text-muted hover:text-strong"><ArrowLeft size={14} /> Back to details</button>
           <Generate disabled={blockers.length > 0} />
           <span className="text-xs text-muted">Creates the draft documents. Nothing is emailed.</span>
         </div>
@@ -213,7 +213,7 @@ export function AgreementReview({
         {children}
         {state?.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{state.error}</p>}
         <div className="flex flex-wrap items-center gap-3">
-          <button disabled={checking} className="rounded-lg bg-walnut px-5 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-bronze disabled:opacity-60">{checking ? "Checking…" : "Review agreement"}</button>
+          <button disabled={checking} className="rounded-lg bg-strong px-5 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-accent disabled:opacity-60">{checking ? "Checking…" : "Review agreement"}</button>
           <span className="text-xs text-muted">You&apos;ll check everything before anything is created.</span>
         </div>
       </form>

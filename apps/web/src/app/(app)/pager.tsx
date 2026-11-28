@@ -36,7 +36,7 @@ export function Pager({
       </p>
       <div className="flex gap-2">
         {page > 1 ? (
-          <Link href={hrefFor(page - 1)} className={`${btn} hover:border-bronze`}>
+          <Link href={hrefFor(page - 1)} className={`${btn} hover:border-accent`}>
             <ChevronLeft size={15} /> Previous
           </Link>
         ) : (
@@ -45,7 +45,7 @@ export function Pager({
           </span>
         )}
         {page < pages ? (
-          <Link href={hrefFor(page + 1)} className={`${btn} hover:border-bronze`}>
+          <Link href={hrefFor(page + 1)} className={`${btn} hover:border-accent`}>
             Next <ChevronRight size={15} />
           </Link>
         ) : (

@@ -15,7 +15,7 @@ export function ConversationList({ items, empty }: { items: ConversationSummary[
         <ul className="divide-y divide-line">
           {items.map((c) => (
             <li key={c.key} className="py-2.5 text-sm first:pt-0 last:pb-0">
-              <Link href={c.href} className="flex items-center justify-between gap-3 hover:text-bronze">
+              <Link href={c.href} className="flex items-center justify-between gap-3 hover:text-accent-ink">
                 <span className="min-w-0 truncate">
                   <span className="mr-2 text-xs text-muted">{c.lastDirection === "outbound" ? "We replied" : c.needsAttention ? "Needs reply" : "Received"}</span>
                   {c.subject}

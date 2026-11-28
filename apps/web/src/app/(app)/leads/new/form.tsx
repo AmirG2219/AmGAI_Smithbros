@@ -4,16 +4,16 @@ import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { createLeadAction, type NewLeadState } from "./actions";
 
-const input = "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-bronze";
+const input = "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent";
 const labelCls = "mb-1 block text-xs font-medium uppercase tracking-[0.15em] text-muted";
-const go = "rounded-lg bg-walnut px-5 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-bronze disabled:opacity-60";
+const go = "rounded-lg bg-strong px-5 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-accent disabled:opacity-60";
 
 type Option = [value: string, label: string];
 
 function Buttons({ matched }: { matched: boolean }) {
   const { pending } = useFormStatus();
   return matched ? (
-    <button name="confirm_new" value="1" disabled={pending} className="rounded-lg border border-walnut px-4 py-2 text-sm font-medium hover:bg-walnut hover:text-cream disabled:opacity-60">
+    <button name="confirm_new" value="1" disabled={pending} className="rounded-lg border border-strong px-4 py-2 text-sm font-medium hover:bg-strong hover:text-canvas disabled:opacity-60">
       {pending ? "Saving…" : "No, create as a separate customer"}
     </button>
   ) : (
@@ -114,7 +114,7 @@ export function NewLeadForm({
       {state?.error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p>}
 
       {matches && (
-        <div className="rounded-lg border border-gold/50 bg-gold/10 px-3.5 py-3 text-sm">
+        <div className="rounded-lg border border-highlight/50 bg-highlight/10 px-3.5 py-3 text-sm">
           <p className="font-medium">This phone number is already on file. Is it the same customer?</p>
           <ul className="mt-2 grid gap-1.5">
             {matches.map((m) => (
@@ -123,7 +123,7 @@ export function NewLeadForm({
                   <strong>{m.name}</strong>
                   <span className="text-muted">{[m.email, m.phone].filter(Boolean).map((x) => ` · ${x}`).join("")}</span>
                 </span>
-                <button name="use_customer" value={m.id} className="font-medium text-bronze hover:text-walnut">Yes, use this customer</button>
+                <button name="use_customer" value={m.id} className="font-medium text-accent-ink hover:text-strong">Yes, use this customer</button>
               </li>
             ))}
           </ul>

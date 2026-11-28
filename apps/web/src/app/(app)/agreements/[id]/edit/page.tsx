@@ -32,12 +32,12 @@ export default async function EditDraft({
 
   return (
     <div>
-      <Link href={`/agreements/${id}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-walnut">
+      <Link href={`/agreements/${id}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-strong">
         <ArrowLeft size={14} /> Back to preview
       </Link>
       <PageHeader eyebrow="Agreements" title="Edit draft" />
       {notice === "revision" && (
-        <p className="mb-5 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm">
+        <p className="mb-5 rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-3 text-sm">
           Revision {snap._revision} started. The earlier version and its PDFs are kept unchanged. Review the details, then generate the new PDF.
         </p>
       )}
@@ -46,7 +46,7 @@ export default async function EditDraft({
         <DraftFields types={[a.document_type as DocType]} clientName={ctx.clientName} quote={ctx.quote} values={values} />
         <Card className="flex flex-wrap items-center gap-3 p-4">
           <Submit pending="Saving…">Save and preview</Submit>
-          <Link href={`/agreements/${id}`} className="text-sm text-muted hover:text-walnut">Cancel</Link>
+          <Link href={`/agreements/${id}`} className="text-sm text-muted hover:text-strong">Cancel</Link>
         </Card>
       </form>
     </div>

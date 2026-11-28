@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { Check, FileUp, Link2, MoreHorizontal, Send, X } from "lucide-react";
 import { secureLinkAction } from "./actions";
 
-export const input = "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-bronze";
+export const input = "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent";
 export const labelCls = "mb-1 block text-xs font-medium uppercase tracking-[0.15em] text-muted";
 
 export function Submit({ children, pending: text, className }: { children: React.ReactNode; pending?: string; className?: string }) {
@@ -13,7 +13,7 @@ export function Submit({ children, pending: text, className }: { children: React
   return (
     <button
       disabled={pending}
-      className={className ?? "rounded-lg bg-walnut px-5 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-bronze disabled:opacity-60"}
+      className={className ?? "rounded-lg bg-strong px-5 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-accent disabled:opacity-60"}
     >
       {pending ? (text ?? "Working…") : children}
     </button>
@@ -51,8 +51,8 @@ export function SendDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const disabled = blockers.length > 0;
   const btn = primary
-    ? "bg-walnut text-cream hover:bg-bronze"
-    : "border border-line bg-surface text-walnut hover:border-bronze";
+    ? "bg-strong text-canvas hover:bg-accent"
+    : "border border-line bg-surface text-strong hover:border-accent";
   return (
     <>
       <button
@@ -67,15 +67,15 @@ export function SendDialog({
       <dialog
         ref={ref}
         onClick={(e) => e.target === ref.current && ref.current?.close()}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-line bg-cream p-0 text-ink shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-line bg-canvas p-0 text-ink shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
       >
         <form action={action} className="grid gap-4 p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="font-serif text-2xl">{title}</h2>
+              <h2 className="font-display text-2xl">{title}</h2>
               <p className="mt-1 text-sm text-muted">The PDF is attached and the email is saved to the customer&apos;s timeline.</p>
             </div>
-            <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-line/60 hover:text-walnut">
+            <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-line/60 hover:text-strong">
               <X size={18} />
             </button>
           </div>
@@ -105,7 +105,7 @@ export function SendDialog({
             <textarea id="body" name="body" required rows={7} defaultValue={message} className={input} />
           </div>
           <div className="flex flex-wrap justify-end gap-3">
-            <button type="button" onClick={() => ref.current?.close()} className="rounded-lg border border-line px-5 py-2.5 text-sm hover:border-bronze">
+            <button type="button" onClick={() => ref.current?.close()} className="rounded-lg border border-line px-5 py-2.5 text-sm hover:border-accent">
               Cancel
             </button>
             <Submit pending="Sending…">{button}</Submit>
@@ -137,7 +137,7 @@ export function CopyLink({ documentId, menu = false }: { documentId: string; men
         type="button"
         onClick={copy}
         disabled={state === "busy"}
-        className={menu ? "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-cream disabled:opacity-60" : "inline-flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-bronze disabled:opacity-60"}
+        className={menu ? "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-canvas disabled:opacity-60" : "inline-flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent disabled:opacity-60"}
       >
         {state === "copied" ? <Check size={14} /> : <Link2 size={14} />}
         {state === "copied" ? "Link copied" : state === "error" ? "Could not create link" : "Copy secure link"}
@@ -159,7 +159,7 @@ export function ConfirmButton({ children, message, className }: { children: Reac
       onClick={(e) => {
         if (!confirm(message)) e.preventDefault();
       }}
-      className={className ?? "w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-bronze disabled:opacity-60"}
+      className={className ?? "w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent disabled:opacity-60"}
     >
       {children}
     </button>
@@ -182,7 +182,7 @@ export function MoreMenu({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <details ref={ref} className="relative">
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm hover:border-bronze [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm hover:border-accent [&::-webkit-details-marker]:hidden">
         <MoreHorizontal size={16} /> More
       </summary>
       <div className="absolute right-0 z-20 mt-1.5 grid w-56 gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-lg">{children}</div>
@@ -190,7 +190,7 @@ export function MoreMenu({ children }: { children: React.ReactNode }) {
   );
 }
 
-export const menuItem = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-cream";
+export const menuItem = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-canvas";
 
 // Opens a small window to upload the customer's signed PDF. Posts to the upload route; uploading never verifies.
 export function UploadDialog({ action, primary, label }: { action: string; primary: boolean; label: string }) {
@@ -200,22 +200,22 @@ export function UploadDialog({ action, primary, label }: { action: string; prima
       <button
         type="button"
         onClick={() => ref.current?.showModal()}
-        className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${primary ? "bg-walnut text-cream hover:bg-bronze" : "border border-line bg-surface text-walnut hover:border-bronze"}`}
+        className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${primary ? "bg-strong text-canvas hover:bg-accent" : "border border-line bg-surface text-strong hover:border-accent"}`}
       >
         <FileUp size={14} /> {label}
       </button>
       <dialog
         ref={ref}
         onClick={(e) => e.target === ref.current && ref.current?.close()}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-cream p-0 text-ink shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-canvas p-0 text-ink shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
       >
         <form action={action} method="post" encType="multipart/form-data" className="grid gap-4 p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="font-serif text-2xl">Upload signed copy</h2>
+              <h2 className="font-display text-2xl">Upload signed copy</h2>
               <p className="mt-1 text-sm text-muted">Kept as evidence. Uploading does not verify it: review and verify it afterwards.</p>
             </div>
-            <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-line/60 hover:text-walnut">
+            <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-line/60 hover:text-strong">
               <X size={18} />
             </button>
           </div>
@@ -224,8 +224,8 @@ export function UploadDialog({ action, primary, label }: { action: string; prima
             <input id="file" name="file" type="file" accept="application/pdf" required className="w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-surface file:px-3 file:py-2 file:text-sm" />
           </div>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => ref.current?.close()} className="rounded-lg border border-line px-5 py-2.5 text-sm hover:border-bronze">Cancel</button>
-            <button className="rounded-lg bg-walnut px-5 py-2.5 text-sm font-medium text-cream hover:bg-bronze">Upload</button>
+            <button type="button" onClick={() => ref.current?.close()} className="rounded-lg border border-line px-5 py-2.5 text-sm hover:border-accent">Cancel</button>
+            <button className="rounded-lg bg-strong px-5 py-2.5 text-sm font-medium text-canvas hover:bg-accent">Upload</button>
           </div>
         </form>
       </dialog>

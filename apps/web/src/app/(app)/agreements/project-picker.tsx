@@ -85,7 +85,7 @@ function Existing({ customerId, docs, initial, total }: { customerId: string; do
         <ul className="overflow-hidden rounded-xl border border-line bg-surface">
           {rows.map((p) => (
             <li key={p.id} className="border-b border-line last:border-0">
-              <Link href={hrefFor(p.id)} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3.5 py-2.5 text-sm hover:bg-cream/70">
+              <Link href={hrefFor(p.id)} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3.5 py-2.5 text-sm hover:bg-canvas/70">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{projectTitle(p)}</span>
                   <span className="block truncate text-xs text-muted">
@@ -155,7 +155,7 @@ export function ProjectStep({ customerId, docs, initial, total }: { customerId: 
 
   return (
     <div className="grid gap-4">
-      <div role="tablist" aria-label="Project type" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-cream/50 p-1">
+      <div role="tablist" aria-label="Project type" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-canvas/50 p-1">
         {OPTIONS.map(({ key, label, short, Icon }) => (
           <button
             key={key}
@@ -174,7 +174,7 @@ export function ProjectStep({ customerId, docs, initial, total }: { customerId: 
               setMode(next);
               tabs.current[next]?.focus();
             }}
-            className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${mode === key ? "bg-walnut text-cream shadow-sm" : "text-muted hover:text-walnut"}`}
+            className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${mode === key ? "bg-strong text-canvas shadow-sm" : "text-muted hover:text-strong"}`}
           >
             <Icon size={16} />
             <span className="sm:hidden">{short}</span>

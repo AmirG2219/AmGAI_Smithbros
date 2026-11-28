@@ -59,7 +59,7 @@ export default async function Leads({
       <PageHeader eyebrow="Sales" title="Leads">
         <Link
           href="/leads/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-walnut px-4 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-bronze"
+          className="inline-flex items-center gap-2 rounded-lg bg-strong px-4 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-accent"
         >
           <Plus size={16} /> New Lead
         </Link>
@@ -71,8 +71,8 @@ export default async function Leads({
             href={href(x.key)}
             className={`rounded-full border px-4 py-1.5 text-sm ${
               f === x.key
-                ? "border-walnut bg-walnut text-cream"
-                : "border-line bg-card text-muted hover:text-walnut"
+                ? "border-strong bg-strong text-canvas"
+                : "border-line bg-card text-muted hover:text-strong"
             }`}
           >
             {x.label}
@@ -85,11 +85,11 @@ export default async function Leads({
           name="q"
           defaultValue={term}
           placeholder="Search name, email or phone"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-bronze sm:max-w-xs"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent sm:max-w-xs"
         />
-        <button className="rounded-lg border border-walnut px-4 py-2.5 text-sm font-medium hover:bg-walnut hover:text-cream">Search</button>
+        <button className="rounded-lg border border-strong px-4 py-2.5 text-sm font-medium hover:bg-strong hover:text-canvas">Search</button>
         {term && (
-          <Link href={href(f)} className="self-center text-sm text-bronze hover:text-walnut">
+          <Link href={href(f)} className="self-center text-sm text-accent-ink hover:text-strong">
             Clear
           </Link>
         )}

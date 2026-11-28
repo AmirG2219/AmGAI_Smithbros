@@ -84,18 +84,18 @@ export default async function Agreements({
       <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">Paperwork</p>
-          <h1 className="mt-1 font-serif text-3xl sm:text-4xl">Agreements &amp; Contracts</h1>
+          <h1 className="mt-1 font-display text-[26px] leading-tight sm:text-[28px]">Agreements &amp; Contracts</h1>
           <p className="mt-1 text-sm text-muted">Create, send and track customer agreements and work contracts.</p>
         </div>
-        <Link href="/agreements/new" className="inline-flex items-center gap-2 rounded-lg bg-walnut px-4 py-2.5 text-sm font-medium text-cream hover:bg-bronze">
+        <Link href="/agreements/new" className="inline-flex items-center gap-2 rounded-lg bg-strong px-4 py-2.5 text-sm font-medium text-canvas hover:bg-accent">
           <Plus size={16} /> Create Agreement
         </Link>
       </header>
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cards.map(({ label, key, note }) => (
-          <Link key={label} href={href({ tab: key === "all" ? "" : key, p: "" })} className="rounded-xl border border-line bg-card px-4 py-3 transition-colors hover:border-bronze">
-            <p className="font-serif text-2xl leading-none">{stat(key)}</p>
+          <Link key={label} href={href({ tab: key === "all" ? "" : key, p: "" })} className="rounded-xl border border-line bg-card px-4 py-3 transition-colors hover:border-accent">
+            <p className="font-display text-2xl leading-none">{stat(key)}</p>
             <p className="mt-1.5 text-sm">{label}</p>
             <p className="text-xs text-muted">{note}</p>
           </Link>
@@ -109,7 +109,7 @@ export default async function Agreements({
               <Link
                 key={t.key}
                 href={href({ tab: t.key === "all" ? "" : t.key, p: "" })}
-                className={`whitespace-nowrap border-b-2 px-3 py-3 ${tab.key === t.key ? "border-bronze font-medium text-walnut" : "border-transparent text-muted hover:text-walnut"}`}
+                className={`whitespace-nowrap border-b-2 px-3 py-3 ${tab.key === t.key ? "border-accent font-medium text-strong" : "border-transparent text-muted hover:text-strong"}`}
               >
                 {t.label} <span className="text-xs text-muted">{n(...t.statuses)}</span>
               </Link>
@@ -119,21 +119,21 @@ export default async function Agreements({
             {tab.key !== "all" && <input type="hidden" name="tab" value={tab.key} />}
             <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-none">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-              <input name="q" defaultValue={term} placeholder="Search customer or address" aria-label="Search" className="w-full rounded-lg border border-line bg-surface py-2 pl-8 pr-3 text-sm outline-none focus:border-bronze" />
+              <input name="q" defaultValue={term} placeholder="Search customer or address" aria-label="Search" className="w-full rounded-lg border border-line bg-surface py-2 pl-8 pr-3 text-sm outline-none focus:border-accent" />
             </div>
-            <select name="type" defaultValue={type} aria-label="Document type" className="rounded-lg border border-line bg-surface px-2.5 py-2 text-sm outline-none focus:border-bronze">
+            <select name="type" defaultValue={type} aria-label="Document type" className="rounded-lg border border-line bg-surface px-2.5 py-2 text-sm outline-none focus:border-accent">
               <option value="">All types</option>
               <option value="work_contract">Contracts</option>
               <option value="policy_liability">Policies</option>
             </select>
-            <button className="rounded-lg border border-walnut px-3 py-2 text-sm font-medium hover:bg-walnut hover:text-cream">Go</button>
+            <button className="rounded-lg border border-strong px-3 py-2 text-sm font-medium hover:bg-strong hover:text-canvas">Go</button>
             {(term || type) && (
-              <Link href={href({ q: "", type: "" })} className="text-sm text-bronze hover:text-walnut">Clear</Link>
+              <Link href={href({ q: "", type: "" })} className="text-sm text-accent-ink hover:text-strong">Clear</Link>
             )}
           </form>
         </div>
 
-        <div className={`hidden gap-3 border-b border-line bg-cream/50 px-5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-muted lg:grid ${COLS}`}>
+        <div className={`hidden gap-3 border-b border-line bg-canvas/50 px-5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-muted lg:grid ${COLS}`}>
           <span>Customer</span><span>Project</span><span>Document</span><span>Status</span><span>Date</span><span className="text-right">&nbsp;</span>
         </div>
 
@@ -149,7 +149,7 @@ export default async function Agreements({
               const rev = r.rendered_data_snapshot._revision ?? 1;
               return (
                 <li key={r.id} className="border-b border-line last:border-0">
-                  <Link href={`/agreements/${r.id}`} className={`group grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-cream/70 sm:px-5 ${COLS}`}>
+                  <Link href={`/agreements/${r.id}`} className={`group grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-canvas/70 sm:px-5 ${COLS}`}>
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{c?.first_name} {c?.last_name}</span>
                       <span className="block truncate text-xs text-muted">{r.projects?.site_address_line1 ?? c?.email ?? ""}</span>
@@ -164,7 +164,7 @@ export default async function Agreements({
                       <span className="text-xs text-muted lg:hidden"> · {pretty(r.projects?.project_type)} · {fmtDate(r.sent_at ?? r.created_at)}</span>
                     </span>
                     <span className="hidden text-sm text-muted lg:order-5 lg:block">{fmtDate(r.sent_at ?? r.created_at)}</span>
-                    <span className="hidden items-center justify-end gap-0.5 text-sm text-bronze group-hover:text-walnut lg:order-6 lg:flex">
+                    <span className="hidden items-center justify-end gap-0.5 text-sm text-accent-ink group-hover:text-strong lg:order-6 lg:flex">
                       View <ChevronRight size={14} />
                     </span>
                   </Link>

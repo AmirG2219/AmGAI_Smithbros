@@ -6,14 +6,14 @@ import type { Member, Role } from "@/lib/team";
 import { Card } from "../ui";
 import { changeActive, changeRole, invite, resend } from "./actions";
 
-const input = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-bronze";
+const input = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
 const ghost = "inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs hover:bg-line/60 disabled:opacity-50";
 
 // Shown after an invite: whether it was emailed, and the link to pass on by hand when it was not.
 function LinkNotice({ link, emailed, onClose }: { link: string; emailed: boolean; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="mb-4 rounded-xl border border-bronze/40 bg-cream/60 p-4 text-sm">
+    <div className="mb-4 rounded-xl border border-accent/40 bg-canvas/60 p-4 text-sm">
       <p className="mb-2">
         {emailed
           ? "Invite sent by email. You can also copy the link below."
@@ -134,7 +134,7 @@ export function TeamView({ team, meId }: { team: Member[]; meId: string }) {
               </select>
             </label>
             <div className="flex gap-2">
-              <button disabled={pending} className="rounded-lg bg-walnut px-4 py-2 text-sm font-medium text-cream hover:bg-bronze disabled:opacity-50">
+              <button disabled={pending} className="rounded-lg bg-strong px-4 py-2 text-sm font-medium text-canvas hover:bg-accent disabled:opacity-50">
                 {pending ? "Inviting…" : "Send invite"}
               </button>
               <button type="button" onClick={() => setAdding(false)} className={ghost}>Cancel</button>
@@ -142,7 +142,7 @@ export function TeamView({ team, meId }: { team: Member[]; meId: string }) {
           </form>
         </Card>
       ) : (
-        <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-2 rounded-lg bg-walnut px-4 py-2 text-sm font-medium text-cream hover:bg-bronze">
+        <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-2 rounded-lg bg-strong px-4 py-2 text-sm font-medium text-canvas hover:bg-accent">
           <UserPlus size={16} /> Add a team member
         </button>
       )}

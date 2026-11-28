@@ -71,7 +71,7 @@ export function LeadsTable({ leads }: { leads: LeadRow[] }) {
             <Card key={l.id} className="p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <FastLink href={`/leads/${l.id}`} className="block truncate font-medium hover:text-bronze">
+                  <FastLink href={`/leads/${l.id}`} className="block truncate font-medium hover:text-accent-ink">
                     {c?.first_name} {c?.last_name}
                   </FastLink>
                   <p className="truncate text-xs text-muted">{c?.email}</p>
@@ -79,7 +79,7 @@ export function LeadsTable({ leads }: { leads: LeadRow[] }) {
                 <Rating l={l} />
               </div>
               <p className="mt-3 text-sm capitalize">{projectLine(l)}</p>
-              <p className="mt-1 font-serif text-xl">{estimateLabel(l)}</p>
+              <p className="mt-1 font-display text-xl">{estimateLabel(l)}</p>
               <p className="mt-2 text-xs capitalize text-muted">
                 {l.stage.replaceAll("_", " ")} · {l.site_city ?? "—"} · {dateLabel(l.created_at)}
               </p>
@@ -106,9 +106,9 @@ export function LeadsTable({ leads }: { leads: LeadRow[] }) {
             {leads.map((l) => {
               const c = contactOf(l);
               return (
-                <tr key={l.id} className="border-b border-line transition-colors duration-150 last:border-0 hover:bg-cream/60">
+                <tr key={l.id} className="border-b border-line transition-colors duration-150 last:border-0 hover:bg-canvas/60">
                   <td className={td}>
-                    <FastLink href={`/leads/${l.id}`} className="font-medium hover:text-bronze">
+                    <FastLink href={`/leads/${l.id}`} className="font-medium hover:text-accent-ink">
                       {c?.first_name} {c?.last_name}
                     </FastLink>
                     <div className="text-xs text-muted">{c?.email}</div>

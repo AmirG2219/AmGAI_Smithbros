@@ -123,7 +123,7 @@ export default async function LeadDetail({
 
   return (
     <div>
-      <Link href="/leads" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-walnut">
+      <Link href="/leads" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-strong">
         <ArrowLeft size={14} /> All leads
       </Link>
       <PageHeader eyebrow="Lead" title={`${c?.first_name ?? ""} ${c?.last_name ?? ""}`.trim()}>
@@ -137,11 +137,11 @@ export default async function LeadDetail({
       </PageHeader>
 
       {notice && notices[notice] && (
-        <p className="mb-5 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm">{notices[notice]}</p>
+        <p className="mb-5 rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-3 text-sm">{notices[notice]}</p>
       )}
 
       {p.review_status === "needs_review" && (
-        <Card className="mb-5 border-gold/50 bg-gold/10 p-5">
+        <Card className="mb-5 border-highlight/50 bg-highlight/10 p-5">
           <p className="eyebrow mb-2">Needs review</p>
           {p.review_reason && <p className="text-sm">{p.review_reason}</p>}
           {missing.length > 0 && (
@@ -155,9 +155,9 @@ export default async function LeadDetail({
           <form action={resolveReview} className="mt-4 flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1 sm:max-w-md">
               <label htmlFor="note" className="mb-1 block text-xs font-medium uppercase tracking-[0.15em] text-muted">Note (optional)</label>
-              <input id="note" name="note" maxLength={500} placeholder="e.g. Called the customer; will confirm the size on site" className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-bronze" />
+              <input id="note" name="note" maxLength={500} placeholder="e.g. Called the customer; will confirm the size on site" className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent" />
             </div>
-            <button className="rounded-lg bg-walnut px-5 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-bronze">Mark as reviewed</button>
+            <button className="rounded-lg bg-strong px-5 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-accent">Mark as reviewed</button>
           </form>
           <p className="mt-2 text-xs text-muted">This records that you have looked at the lead. It does not fill in missing details or change the customer.</p>
         </Card>
@@ -167,7 +167,7 @@ export default async function LeadDetail({
         {c?.phone ? (
           <a
             href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}
-            className="inline-flex items-center gap-2 rounded-lg bg-walnut px-4 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-bronze"
+            className="inline-flex items-center gap-2 rounded-lg bg-strong px-4 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-accent"
           >
             <Phone size={16} /> Call {c.phone}
           </a>
@@ -179,7 +179,7 @@ export default async function LeadDetail({
         {c?.email ? (
           <Link
             href={`/leads/${id}/email`}
-            className="inline-flex items-center gap-2 rounded-lg border border-walnut px-4 py-2.5 text-sm font-medium transition-colors hover:bg-walnut hover:text-cream"
+            className="inline-flex items-center gap-2 rounded-lg border border-strong px-4 py-2.5 text-sm font-medium transition-colors hover:bg-strong hover:text-canvas"
           >
             <Mail size={16} /> Email
           </Link>
@@ -190,20 +190,20 @@ export default async function LeadDetail({
         )}
         {upcoming ? (
           <span className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-4 py-2.5 text-sm text-muted">
-            <CalendarCheck size={16} className="text-bronze" /> Consultation booked
+            <CalendarCheck size={16} className="text-accent-ink" /> Consultation booked
           </span>
         ) : (
           <BookConsultation action={schedule} clientEmail={c?.email ?? null} />
         )}
         <Link
           href={`/documents/new?type=work_contract&project=${id}`}
-          className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm transition-colors hover:border-bronze"
+          className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm transition-colors hover:border-accent"
         >
           <FileText size={16} /> New contract
         </Link>
         <Link
           href={`/documents/new?type=policy_liability&project=${id}`}
-          className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm transition-colors hover:border-bronze"
+          className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm transition-colors hover:border-accent"
         >
           <FileText size={16} /> New agreement
         </Link>
@@ -240,7 +240,7 @@ export default async function LeadDetail({
             <p className="eyebrow mb-2">Preliminary estimate</p>
             {est ? (
               <>
-                <p className="font-serif text-3xl">
+                <p className="font-display text-3xl">
                   {est.price_min !== null && est.price_max !== null
                     ? `${money(est.price_min)} – ${money(est.price_max)}`
                     : "No price given"}
@@ -259,7 +259,7 @@ export default async function LeadDetail({
                 </p>
                 {est.pricing_version && (
                   <p className="mt-2 text-sm text-muted">
-                    Pricing rule <span className="font-medium text-walnut">{est.pricing_version}</span>
+                    Pricing rule <span className="font-medium text-strong">{est.pricing_version}</span>
                     {est.approved_at ? ", approved automatically by rule" : ""}
                     {est.calculation_details
                       ? ` · ${[
@@ -271,17 +271,17 @@ export default async function LeadDetail({
                       : ""}
                   </p>
                 )}
-                {est.review_reason && <p className="mt-2 text-sm text-bronze">{est.review_reason}</p>}
+                {est.review_reason && <p className="mt-2 text-sm text-accent-ink">{est.review_reason}</p>}
                 {est.status === "approved" && (
                   <div className="mt-4">
-                    <ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-bronze">
+                    <ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-accent-ink">
                       {!c?.email && <li>The customer has no email address.</li>}
                       {!emailEnabled() && <li>Email sending is not configured, so it cannot be sent yet.</li>}
                       {!replyToConfigured() && <li>The company inbox address (INBOX_ADDRESS) is not set, so customer replies would not reach the Inbox.</li>}
                       {demo?.enabled && <li>Demo mode is on: emails only go to approved test addresses.</li>}
                     </ul>
                     <form action={sendEstimateAction.bind(null, id, est.id)}>
-                      <button disabled={!c?.email || !customerEmailReady()} className="rounded-lg bg-walnut px-4 py-2 text-sm font-medium text-cream transition-colors hover:bg-bronze disabled:cursor-not-allowed disabled:opacity-40">Send estimate now</button>
+                      <button disabled={!c?.email || !customerEmailReady()} className="rounded-lg bg-strong px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40">Send estimate now</button>
                     </form>
                   </div>
                 )}
@@ -296,11 +296,11 @@ export default async function LeadDetail({
               <p className="eyebrow mb-3">Consultation</p>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-serif text-2xl">{when(upcoming.start_at)}</p>
+                  <p className="font-display text-2xl">{when(upcoming.start_at)}</p>
                   <p className="mt-1 text-xs text-muted">The free visit to see the space and give an accurate quote.</p>
                 </div>
                 <form action={cancelConsultation.bind(null, id, upcoming.id)}>
-                  <button className="rounded-lg border border-line px-4 py-2 text-sm transition-colors hover:border-bronze">
+                  <button className="rounded-lg border border-line px-4 py-2 text-sm transition-colors hover:border-accent">
                     Cancel consultation
                   </button>
                 </form>
@@ -323,7 +323,7 @@ export default async function LeadDetail({
                       <span className="flex items-center gap-3">
                         <Pill kind="review">{d.status}</Pill>
                         {pdf && (
-                          <a href={`/api/agreements/${pdf.id}/pdf`} target="_blank" rel="noreferrer" className="text-bronze hover:text-walnut">
+                          <a href={`/api/agreements/${pdf.id}/pdf`} target="_blank" rel="noreferrer" className="text-accent-ink hover:text-strong">
                             Open PDF
                           </a>
                         )}
@@ -332,7 +332,7 @@ export default async function LeadDetail({
                   );
                 })}
               </ul>
-              <Link href="/contracts" className="mt-3 inline-block text-xs text-bronze hover:text-walnut">
+              <Link href="/contracts" className="mt-3 inline-block text-xs text-accent-ink hover:text-strong">
                 Send or manage in Documents
               </Link>
             </Card>

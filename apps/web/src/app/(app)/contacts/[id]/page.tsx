@@ -75,7 +75,7 @@ export default async function ClientPage({
 
   return (
     <div>
-      <Link href="/contacts" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-walnut">
+      <Link href="/contacts" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-strong">
         <ArrowLeft size={14} /> Contacts
       </Link>
       <PageHeader eyebrow="Client" title={name}>
@@ -83,12 +83,12 @@ export default async function ClientPage({
       </PageHeader>
 
       {notice && notices[notice] && (
-        <p className="mb-5 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm">{notices[notice]}</p>
+        <p className="mb-5 rounded-xl border border-highlight/40 bg-highlight/10 px-4 py-3 text-sm">{notices[notice]}</p>
       )}
 
       <div className="mb-5 flex flex-wrap gap-2">
         {c.phone ? (
-          <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className={`${btn} bg-walnut text-cream hover:bg-bronze`}>
+          <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className={`${btn} bg-strong text-canvas hover:bg-accent`}>
             <Phone size={16} /> Call {c.phone}
           </a>
         ) : (
@@ -98,11 +98,11 @@ export default async function ClientPage({
         )}
         {c.email ? (
           latestJob ? (
-            <Link href={`/leads/${latestJob.id}/email`} className={`${btn} border border-walnut hover:bg-walnut hover:text-cream`}>
+            <Link href={`/leads/${latestJob.id}/email`} className={`${btn} border border-strong hover:bg-strong hover:text-canvas`}>
               <Mail size={16} /> Email
             </Link>
           ) : (
-            <a href={`mailto:${c.email}`} className={`${btn} border border-walnut hover:bg-walnut hover:text-cream`}>
+            <a href={`mailto:${c.email}`} className={`${btn} border border-strong hover:bg-strong hover:text-canvas`}>
               <Mail size={16} /> Email
             </a>
           )
@@ -111,10 +111,10 @@ export default async function ClientPage({
             <Mail size={16} /> No email
           </span>
         )}
-        <Link href={`/documents/new?type=work_contract&${target}`} className={`${btn} border border-line font-normal hover:border-bronze`}>
+        <Link href={`/documents/new?type=work_contract&${target}`} className={`${btn} border border-line font-normal hover:border-accent`}>
           <FileText size={16} /> New contract
         </Link>
-        <Link href={`/documents/new?type=policy_liability&${target}`} className={`${btn} border border-line font-normal hover:border-bronze`}>
+        <Link href={`/documents/new?type=policy_liability&${target}`} className={`${btn} border border-line font-normal hover:border-accent`}>
           <FileText size={16} /> New agreement
         </Link>
         <EditClient action={updateClient.bind(null, id)} client={c} />
@@ -153,9 +153,9 @@ export default async function ClientPage({
                 maxLength={4000}
                 defaultValue={c.notes ?? ""}
                 placeholder="Private notes, e.g. dog in the house, call before 5pm"
-                className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-bronze"
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent"
               />
-              <button className="w-fit rounded-lg bg-walnut px-4 py-2 text-sm font-medium text-cream hover:bg-bronze">Save notes</button>
+              <button className="w-fit rounded-lg bg-strong px-4 py-2 text-sm font-medium text-canvas hover:bg-accent">Save notes</button>
             </form>
           </Card>
 
@@ -173,7 +173,7 @@ export default async function ClientPage({
                     <li key={j.id}>
                       <Link
                         href={`/leads/${j.id}`}
-                        className="-mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3 text-sm transition-colors hover:bg-cream"
+                        className="-mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3 text-sm transition-colors hover:bg-canvas"
                       >
                         <span>
                           <span className="font-medium capitalize">{j.project_type?.replaceAll("_", " ") ?? "Project"}</span>
@@ -214,7 +214,7 @@ export default async function ClientPage({
                       <span className="flex items-center gap-3">
                         <Pill kind="review">{d.status}</Pill>
                         {pdf && (
-                          <a href={`/api/agreements/${pdf.id}/pdf`} target="_blank" rel="noreferrer" className="text-bronze hover:text-walnut">
+                          <a href={`/api/agreements/${pdf.id}/pdf`} target="_blank" rel="noreferrer" className="text-accent-ink hover:text-strong">
                             Open PDF
                           </a>
                         )}

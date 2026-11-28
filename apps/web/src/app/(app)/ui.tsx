@@ -15,7 +15,7 @@ export function PageHeader({
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4 md:mb-8">
       <div>
         <p className="eyebrow">{eyebrow}</p>
-        <h1 className="mt-1 font-serif text-3xl sm:text-4xl">{title}</h1>
+        <h1 className="mt-1 font-display text-[26px] leading-tight sm:text-[28px]">{title}</h1>
         <p className="mt-1 text-sm text-muted">
           {new Date().toLocaleDateString(LOCALE, {
             timeZone: TZ,
@@ -55,7 +55,7 @@ export function Card({
   return (
     <div
       id={id}
-      className={`rounded-2xl border border-line bg-card shadow-[0_1px_3px_rgba(33,26,22,0.04)] ${className}`}
+      className={`rounded-xl border border-line bg-card ${className}`}
     >
       {children}
     </div>
@@ -66,13 +66,13 @@ const pillStyle: Record<string, string> = {
   hot: "bg-red-50 text-red-700",
   warm: "bg-amber-50 text-amber-700",
   cold: "bg-stone-100 text-stone-600",
-  review: "bg-gold/15 text-bronze",
+  review: "bg-highlight/15 text-accent-ink",
 };
 
 export function Pill({ kind, children }: { kind: string; children: ReactNode }) {
   return (
     <span
-      className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${pillStyle[kind] ?? "bg-line text-walnut"}`}
+      className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${pillStyle[kind] ?? "bg-line text-strong"}`}
     >
       {children}
     </span>

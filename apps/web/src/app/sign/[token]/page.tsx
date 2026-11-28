@@ -32,7 +32,7 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
   if (view.state === "invalid" || view.state === "expired" || view.state === "closed")
     return frame(
       <div className="text-center">
-        <h1 className="font-serif text-3xl">
+        <h1 className="font-display text-3xl">
           {view.state === "expired" ? "This link has expired" : view.state === "closed" ? "This document was replaced" : "Link not valid"}
         </h1>
         <p className="mt-3 text-sm opacity-75">
@@ -46,7 +46,7 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
   if (view.state === "signed")
     return frame(
       <div className="text-center">
-        <h1 className="font-serif text-3xl">Signed. Thank you!</h1>
+        <h1 className="font-display text-3xl">Signed. Thank you!</h1>
         <p className="mt-3 text-sm opacity-75">
           {view.signerName} signed the {view.documentName} on{" "}
           {new Date(view.signedAt).toLocaleString(LOCALE, { timeZone: TZ, dateStyle: "long", timeStyle: "short" })}. A copy has been emailed to you.
@@ -60,7 +60,7 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
   return frame(
     <div>
       <p className="text-xs uppercase tracking-[0.2em]" style={{ color: co.colors.accent }}>Review and sign</p>
-      <h1 className="mt-1 font-serif text-3xl">{view.documentName}</h1>
+      <h1 className="mt-1 font-display text-3xl">{view.documentName}</h1>
       <p className="mt-2 text-sm opacity-75">
         {view.customerName ? `For ${view.customerName}. ` : ""}Please read the document, then sign below. It takes about a minute.
       </p>
