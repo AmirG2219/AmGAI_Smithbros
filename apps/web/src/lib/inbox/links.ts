@@ -1,18 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// How Inbox mail is tied to Contacts, through its conversation's contact_id.
+// How Inbox mail is tied to Contacts and projects, through its conversation.
 //
 // Contact: the sender's address matched a client's address exactly (done when the mail arrives, or when staff press "Create contact").
 //
-// Project: an email does not say which project it is about, not even for a customer who has only one. Earlier versions of the
-// app filled the old inbox table's project_id with the customer's latest project, and the table has no marker that tells such a guess from
-// a deliberate link. So no stored project_id is treated as verified: it is ignored everywhere a project is shown or acted on.
-// (Conversations started by our own emails do carry a deliberate project link; showing it in the Inbox is a later improvement.)
-// When a deliberate way of linking mail to a project exists, this is the one place that decides which links count.
-export const explicitProjectId = (email: { project_id?: string | null }): string | null => (email ? null : null);
-
-// Rows as they are shown or acted on: any stored project link is removed.
-export const withoutInferredProjects = <T extends { project_id: string | null }>(rows: T[]): T[] => rows.map((r) => (r.project_id ? { ...r, project_id: explicitProjectId(r) } : r));
+// Project: an email does not say which project it is about, so it is never guessed from the sender, not even for a customer with
+// only one project. A conversation has a project only when our own email started it (an estimate, a contract) or staff linked it
+// with "Link to project". Those links are deliberate, so they count. (Before 2026-11-28 the old inbox table could hold guessed
+// links; the merge into conversations did not carry any project links over.)
+export const explicitProjectId = (email: { project_id?: string | null }): string | null => email.project_id ?? null;
 
 export type ConversationSummary = {
   key: string;

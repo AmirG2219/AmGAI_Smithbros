@@ -1,11 +1,10 @@
-import { explicitProjectId } from "@/lib/inbox/links";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { loadLeadForEmail } from "@/lib/leads/email-context";
-import { leadFacts } from "@/lib/leads/email-draft";
 import { allChecks, draftReply, lintDraft, replyAiEnabled, type ThreadMessage } from "./draft";
 import { getCompany } from "@/lib/company";
 import { loadKnowledge } from "./knowledge";
 import { loadLearning } from "./learning";
+import { loadPlaybook, nextStepFor } from "./playbook";
+import { situationFor } from "./situation";
 import { LOCALE, TZ } from "@/lib/region";
 
 type EmailRow = {
@@ -48,9 +47,8 @@ export async function createOrRefreshDraft(db: SupabaseClient, emailId: string, 
   if (e.direction !== "inbound") throw new Error("Only inbound emails can be replied to");
 
   const thread = await loadThread(db, e);
-  const projectId = explicitProjectId(e);
-  const lead = projectId ? await loadLeadForEmail(db, projectId) : null;
-  const facts = lead ? leadFacts(lead.ctx) : null;
+  // Where this customer stands, and so what the reply should move them towards (decisions AI-4, AI-5).
+  const { situation, facts } = await situationFor(db, e);
   const knowledge = await loadKnowledge(db);
   const learning = useAi ? await loadLearning(db) : undefined;
 
@@ -70,6 +68,7 @@ export async function createOrRefreshDraft(db: SupabaseClient, emailId: string, 
     }));
     const d = await draftReply({
       company: await getCompany(db),
+      nextStep: nextStepFor(await loadPlaybook(db), situation),
       originalSubject: e.subject,
       thread: messages,
       facts,

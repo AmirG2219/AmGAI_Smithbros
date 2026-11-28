@@ -226,6 +226,33 @@ ${i.calendar ? `<p style="margin:0 0 8px;font-size:13px;color:#8a7b6c">Add it to
   return { subject, html, text };
 }
 
+export type DraftNotice = { who: string; about: string; preview: string; url: string };
+
+// To the owner (decision AI-3): replies the AI has drafted for leads and customers, waiting for approval. Several at once
+// arrive as one email. Nothing here is sent to a customer.
+export function ownerDraftsEmail(co: Company, items: DraftNotice[], inboxUrl: string) {
+  const subject =
+    items.length === 1 ? `Reply ready to approve: ${items[0].who}` : `${items.length} replies ready to approve`;
+  const list = items
+    .map(
+      (i) => `<div style="border:1px solid #e8dfd0;border-radius:10px;padding:12px 14px;margin:0 0 12px">
+<p style="margin:0 0 4px"><b>${esc(i.who)}</b></p>
+<p style="margin:0 0 8px;color:#5a4d42;font-size:14px">${esc(i.about)}</p>
+<p style="margin:0 0 10px;color:#8a7b6c;font-size:13px;font-style:italic">“${esc(i.preview)}”</p>
+<a href="${esc(i.url)}" style="display:inline-block;background:${co.colors.primary};color:${co.colors.background};padding:9px 18px;border-radius:8px;text-decoration:none;font-size:14px">Open and approve</a>
+</div>`,
+    )
+    .join("");
+  const html = shell(co, `
+<p style="margin:0 0 14px">${items.length === 1 ? "A customer is waiting. The reply is drafted; check it and send." : "Customers are waiting. The replies are drafted; check them and send."}</p>
+${list}
+<p style="margin:14px 0 0;font-size:13px;color:#8a7b6c">Nothing is sent until you approve it. <a href="${esc(inboxUrl)}" style="color:${co.colors.accent}">Open the Inbox</a></p>`);
+  const text =
+    `${items.length === 1 ? "A reply is ready to approve." : `${items.length} replies are ready to approve.`} Nothing is sent until you approve it.\n\n` +
+    items.map((i) => `${i.who}: ${i.about}\n"${i.preview}"\nOpen and approve: ${i.url}`).join("\n\n");
+  return { subject, html, text };
+}
+
 // A one-to-one email written by staff: plain paragraphs in the brand frame, with a signature.
 export function plainEmail(co: Company, args: { subject: string; body: string; signature: string }) {
   const paragraphs = args.body

@@ -5,7 +5,6 @@ import { requireAdmin } from "@/lib/auth";
 import { createOrRefreshDraft } from "@/lib/assistant/drafts";
 import { gmailSendConfigured, sendApprovedDraft } from "@/lib/assistant/send";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { withoutInferredProjects } from "@/lib/inbox/links";
 import { createClient } from "@/lib/supabase/server";
 import { OPEN_DRAFT, type ActionResult, type DraftT, type LinkInfo, type PanelData } from "./types";
 
@@ -27,8 +26,7 @@ export async function getPanel(id: string): Promise<PanelData | null> {
   const { data } = await supabase.rpc("email_panel", { p_id: id });
   const panel = (data as PanelData | null) ?? null;
   if (!panel) return null;
-  const [email] = withoutInferredProjects([panel.email]);
-  return { ...panel, email };
+  return panel;
 }
 
 // The earlier messages in a conversation, loaded quietly after an email opens.
@@ -160,11 +158,43 @@ export async function getLinks(emailId: string): Promise<LinkInfo> {
   const none: LinkInfo = { contact: null, project: null };
   if (!/^[0-9a-f-]{36}$/i.test(emailId)) return none;
   const supabase = await createClient();
-  const { data: e } = await supabase.from("mail_messages").select("contact_id").eq("id", emailId).maybeSingle();
+  const { data: e } = await supabase.from("mail_messages").select("contact_id, project_id").eq("id", emailId).maybeSingle();
   if (!e?.contact_id) return none;
-  const { data: c } = await supabase.from("contacts").select("id, first_name, last_name, email, phone").eq("id", e.contact_id).maybeSingle();
-  // The project card needs an explicit link; mail is not tied to a project by its sender alone.
-  return { contact: (c as LinkInfo["contact"]) ?? null, project: null };
+  const [{ data: c }, { data: projects }] = await Promise.all([
+    supabase.from("contacts").select("id, first_name, last_name, email, phone").eq("id", e.contact_id).maybeSingle(),
+    supabase.from("projects").select("id, project_type, site_address_line1, site_city, stage, created_at").eq("contact_id", e.contact_id).order("created_at", { ascending: false }).limit(20),
+  ]);
+  const all = (projects ?? []) as NonNullable<LinkInfo["project"]>[];
+  // A project shows only when the conversation is deliberately linked to it; otherwise staff can pick one.
+  const project = e.project_id ? (all.find((p) => p.id === e.project_id) ?? null) : null;
+  return { contact: (c as LinkInfo["contact"]) ?? null, project, options: project ? [] : all };
+}
+
+// Staff linked this email's conversation to one of the customer's projects (decision AI-4). Done once, by a person:
+// the AI then knows the customer's stage. The project must belong to the same customer.
+export async function linkProject(emailId: string, projectId: string): Promise<{ ok: boolean; error?: string; links?: LinkInfo }> {
+  const me = await requireAdmin();
+  const uuid = /^[0-9a-f-]{36}$/i;
+  if (!uuid.test(emailId) || !uuid.test(projectId)) return { ok: false, error: "That didn't work. Please try again." };
+  const db = createAdminClient();
+  const { data: e } = await db.from("mail_messages").select("conversation_id, contact_id, project_id").eq("id", emailId).maybeSingle();
+  const { data: p } = await db.from("projects").select("id, contact_id, project_type").eq("id", projectId).maybeSingle();
+  if (!e?.contact_id || !p || p.contact_id !== e.contact_id) return { ok: false, error: "That project belongs to a different customer." };
+  if (e.project_id && e.project_id !== projectId) return { ok: false, error: "This conversation is already linked to another project." };
+  if (!e.project_id) {
+    const { error } = await db.from("conversations").update({ project_id: projectId }).eq("id", e.conversation_id).is("project_id", null);
+    if (error) return { ok: false, error: "Could not link the project. Please try again." };
+    await db.from("events").insert({
+      contact_id: e.contact_id,
+      project_id: projectId,
+      event_type: "email.linked_to_project",
+      summary: "An email conversation was linked to this project",
+      details: { conversation_id: e.conversation_id },
+      actor_user_id: me.id,
+      source: "dashboard",
+    });
+  }
+  return { ok: true, links: await getLinks(emailId) };
 }
 
 // Staff pressed "Create contact" for an unknown sender. Nothing here runs unless a person asks for it.

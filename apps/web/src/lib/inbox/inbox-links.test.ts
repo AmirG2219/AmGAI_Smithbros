@@ -2,7 +2,7 @@ import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { explicitProjectId, groupConversations, loadContactConversations, withoutInferredProjects } from "./links";
+import { explicitProjectId, groupConversations, loadContactConversations } from "./links";
 import { parseInbound, storeInboundEmail } from "../assistant/inbound";
 import { conversationFromRecipients, customerEmailReady, replyToAddress, replyToConfigured, threadReplyTo } from "../email/reply-to";
 import { sendBlockers } from "../agreements/send";
@@ -148,30 +148,21 @@ test("an email in a new thread starts a new conversation; an unknown sender's co
   assert.deepEqual(t.conversations.map((c) => c.contact_id), ["c-ann", null]);
 });
 
-test("a stored project id is never treated as an explicit link: old guesses and single-project guesses look the same", () => {
-  assert.equal(explicitProjectId({ project_id: "p1" }), null);
+test("an email's project is its conversation's deliberate link, and nothing else", () => {
+  assert.equal(explicitProjectId({ project_id: "p1" }), "p1");
   assert.equal(explicitProjectId({ project_id: null }), null);
-  const rows = withoutInferredProjects([
-    { contact_id: "c-ann", project_id: "p2" }, // an old "latest project" guess
-    { contact_id: "c-bob", project_id: "p3" }, // a customer's only project
-    { contact_id: null, project_id: null },
-  ]);
-  assert.deepEqual(rows.map((r) => r.project_id), [null, null, null]);
+  assert.equal(explicitProjectId({}), null);
 });
 
-test("existing email records are left as they are: showing them never rewrites them", () => {
-  const stored = [{ id: "e1", contact_id: "c-ann", project_id: "p2" }];
-  const shown = withoutInferredProjects(stored);
-  assert.equal(stored[0].project_id, "p2");
-  assert.equal(shown[0].project_id, null);
-});
-
-test("the project-facing code paths ignore stored project ids (Inbox card, AI draft context, sent replies, lead page)", () => {
+test("a customer's email is never linked to a project by guessing, not even when they have only one", async () => {
+  const { db, t } = fakeDb({ contacts: [ann], projects: [proj("p1", "c-ann")] });
+  await storeInboundEmail(db, mail({ provider_thread_id: "T1" }));
+  assert.equal(t.conversations[0].project_id ?? null, null);
   const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
-  assert.match(read("assistant/drafts.ts"), /explicitProjectId\(e\)/);
-  assert.match(read("assistant/send.ts"), /explicitProjectId\(email\)/);
-  assert.match(read("assistant/inbound.ts"), /explicitProjectId\(e\)/);
   assert.doesNotMatch(read("assistant/inbound.ts"), /project_id: contact/);
+  // Only a person links a conversation to a project, and only to that customer's own project.
+  const actions = read("../app/(app)/inbox/actions.ts");
+  assert.match(actions, /export async function linkProject[\s\S]*?await requireAdmin\(\)[\s\S]*?p\.contact_id !== e\.contact_id/);
   assert.doesNotMatch(read("../app/(app)/leads/[id]/page.tsx"), /inbox_emails|loadProjectConversations/);
 });
 

@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { sendRecordedEmail } from "@/lib/email/record";
 import { emailEnabled } from "@/lib/email/resend";
-import { companyIntro, getCompany } from "@/lib/company";
+import { HARD_RULES, isStage, loadPlaybook, mission } from "@/lib/assistant/playbook";
+import { getCompany } from "@/lib/company";
 import { plainEmail } from "@/lib/email/templates";
 import { draftEnabled, draftLeadEmail } from "@/lib/leads/email-draft";
 import { loadLeadForEmail } from "@/lib/leads/email-context";
@@ -27,7 +28,10 @@ export async function draftEmailAction(leadId: string, formData: FormData) {
   const lead = await loadLeadForEmail(createAdminClient(), leadId);
   if (!lead) return redirect("/leads");
   try {
-    const d = await draftLeadEmail(goal, lead.ctx, companyIntro(await getCompany()));
+    const db = createAdminClient();
+    const playbook = await loadPlaybook(db);
+    const step = isStage(lead.ctx.stage) ? playbook[lead.ctx.stage] : playbook.new;
+    const d = await draftLeadEmail(goal, lead.ctx, `${mission(await getCompany(db))}\n${HARD_RULES}\nNext step for this lead: ${step}`);
     return back(leadId, d.subject, d.body, { ai: "1" });
   } catch (e) {
     console.error("[lead email] AI draft failed:", e);

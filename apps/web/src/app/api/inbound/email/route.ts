@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { after, NextResponse, type NextRequest } from "next/server";
-import { analyzeStoredEmail, parseInbound, storeInboundEmail } from "@/lib/assistant/inbound";
+import { handleArrival } from "@/lib/assistant/arrival";
+import { parseInbound, storeInboundEmail } from "@/lib/assistant/inbound";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Called by n8n when a new email arrives in the business inbox. Protected by a shared secret.
@@ -37,7 +38,8 @@ export async function POST(req: NextRequest) {
   try {
     const db = createAdminClient();
     const stored = await storeInboundEmail(db, parsed.value);
-    if (stored.id) after(() => analyzeStoredEmail(db, stored.id!));
+    // Sort, draft and tell the owner after answering n8n (decision AI-3).
+    if (stored.id) after(() => handleArrival(db, stored.id!));
     return NextResponse.json({ ok: true, duplicate: stored.duplicate });
   } catch (e) {
     console.error("[inbound] failed:", e);

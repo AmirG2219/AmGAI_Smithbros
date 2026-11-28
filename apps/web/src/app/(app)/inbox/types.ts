@@ -61,4 +61,6 @@ export const OPEN_DRAFT = ["draft", "approved", "failed"];
 export type LinkInfo = {
   contact: { id: string; first_name: string; last_name: string | null; email: string | null; phone: string | null } | null;
   project: { id: string; project_type: string | null; site_address_line1: string | null; site_city: string | null; stage: string | null } | null;
+  // The customer's projects this email could be linked to (empty once it is linked).
+  options?: { id: string; project_type: string | null; site_address_line1: string | null; site_city: string | null; stage: string | null }[];
 };

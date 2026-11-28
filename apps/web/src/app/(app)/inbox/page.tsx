@@ -1,7 +1,7 @@
 import { replyAiEnabled } from "@/lib/assistant/draft";
 import { gmailSendConfigured } from "@/lib/assistant/send";
+import { draftQuality } from "@/lib/assistant/learning";
 import { findWaitingOnCustomers } from "@/lib/assistant/waiting";
-import { withoutInferredProjects } from "@/lib/inbox/links";
 import { createClient } from "@/lib/supabase/server";
 import { PAGE_SIZE, pageOf, rangeOf } from "../pager";
 import { InboxView, type TabT } from "./inbox-view";
@@ -62,20 +62,18 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
     list = q.order("occurred_at", { ascending: false }).range(from, to);
   }
 
-  const [replyBadge, unread, waitingAll, res] = await Promise.all([
+  const [replyBadge, unread, waitingAll, res, quality] = await Promise.all([
     needsReplyCount.then((r) => r.count ?? 0),
     unreadCount.then((r) => r.count ?? 0),
     findWaitingOnCustomers(supabase),
     list,
+    draftQuality(supabase),
   ]);
 
-  // Stored project ids may be old guesses, so none is shown as a project link (see lib/inbox/links.ts).
-  const rows = withoutInferredProjects(
-    ((res?.data ?? []) as unknown as RawRow[]).map((r) => ({
-      ...r,
-      contacts: Array.isArray(r.contacts) ? (r.contacts[0] ?? null) : r.contacts,
-    })) as EmailT[],
-  );
+  const rows = ((res?.data ?? []) as unknown as RawRow[]).map((r) => ({
+    ...r,
+    contacts: Array.isArray(r.contacts) ? (r.contacts[0] ?? null) : r.contacts,
+  })) as EmailT[];
   const waiting = waitingAll.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const count: Record<string, number> = { reply: replyBadge, waiting: waitingAll.length, all: 0, done: 0, sent: 0 };
 
@@ -94,6 +92,11 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
+      {quality.sent > 0 && (
+        <p className="mb-2 text-xs text-subtle" title="AI drafts sent in the last 30 days without any change. It rises as the assistant learns how you write.">
+          AI drafts sent unchanged (last 30 days): {quality.unchanged} of {quality.sent} ({Math.round((quality.unchanged / quality.sent) * 100)}%)
+        </p>
+      )}
       <InboxView
         key={`${f}:${page}:${term}:${sp.compose ?? ""}`}
         rows={rows}

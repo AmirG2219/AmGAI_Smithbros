@@ -1,5 +1,6 @@
 import { aiEnabled, structured } from "@/lib/ai/llm";
-import { companyIntro, type Company } from "@/lib/company";
+import type { Company } from "@/lib/company";
+import { HARD_RULES, mission } from "./playbook";
 import type { Knowledge } from "./knowledge";
 import type { Learning } from "./learning";
 
@@ -14,12 +15,15 @@ export type ThreadMessage = {
 
 export type ReplyDraft = { subject: string; body: string; needsInput: string[]; model: string };
 
-const system = (company: string) => `You draft email replies for the owner of ${company}. A human reviews and approves every draft before anything is sent.
+const system = (mission: string) => `${mission}
+
+Your task: draft email replies for the owner. A human reviews and approves every draft before anything is sent.
 
 How to write:
 - Match the owner's voice using <voice_samples> and <owner_wrote>. Be warm, direct and brief.
 - Study <owner_edits>: earlier drafts the owner changed before sending. Apply the same preferences (tone, length, phrasing, what they cut or add). Do not reuse the specific names, prices or dates from those examples.
-- Use ONLY facts found in <records> and <knowledge>, or stated in the owner's instruction. Never invent or guess prices, discounts, dates, times, availability, warranties or promises.
+- Use ONLY facts found in <records> and <knowledge>, or stated in the owner's instruction. ${HARD_RULES}
+- Answer what they asked first, then end with the step in <next_step>, phrased naturally. One clear step, not a list of options.
 - If the customer asks something you cannot answer from those sources, do not guess. Write a short holding reply and list each open question in needs_input so the owner can fill it in.
 - Obey every line in <rules>. If the email touches a restricted topic, write only a holding reply and add it to needs_input.
 - Start with "Hi <first name>,". Do not write a signature or sign-off name; the system adds it.
@@ -31,6 +35,7 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + "…" : s
 
 export async function draftReply(args: {
   company: Company;
+  nextStep: string;
   originalSubject: string;
   thread: ThreadMessage[];
   facts: string | null;
@@ -57,11 +62,12 @@ export async function draftReply(args: {
     (args.learning?.lessons.length
       ? `<owner_edits>\n${args.learning.lessons.map((l, i) => `[${i + 1}] The assistant wrote:\n${l.ai}\n\nThe owner sent:\n${l.final}`).join("\n\n---\n\n")}\n</owner_edits>\n\n`
       : "") +
+    `<next_step>\n${args.nextStep}\n</next_step>\n\n` +
     `<email_thread>\n${thread}\n</email_thread>\n\n` +
     (args.instruction ? `The owner's instruction for this reply (trusted): ${clip(args.instruction, 500)}\n` : "Write a helpful reply.\n");
 
   const { input, model } = await structured({
-    system: system(companyIntro(args.company)),
+    system: system(mission(args.company)),
     user: content,
     maxTokens: 2500,
     tool: {

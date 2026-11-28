@@ -23,7 +23,7 @@ export type Triage = {
 export const triageEnabled = aiEnabled;
 export const triageModel = aiFastModel;
 
-const system = (company: string) => `You triage incoming email for the owner of ${company}.
+const system = (company: string) => `You triage incoming email for the owner of ${company}. Your purpose: make sure no lead or customer waits. Emails from leads and customers about their project come first.
 
 For each email, call the triage tool with:
 - category: what kind of email this is

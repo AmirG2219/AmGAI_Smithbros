@@ -28,6 +28,7 @@ import {
   discardDraft,
   followUp,
   getLinks,
+  linkProject,
   getPanel,
   mailPulse,
   markRead,
@@ -180,11 +181,14 @@ function LinkCard({
   email,
   info,
   onCreate,
+  onLink,
 }: {
   email: EmailT;
   info: LinkInfo | undefined;
   onCreate: (first: string, last: string) => Promise<string | null>;
+  onLink: (projectId: string) => Promise<string | null>;
 }) {
+  const [pick, setPick] = useState("");
   const [adding, setAdding] = useState(false);
   const [first, setFirst] = useState(() => (email.from_name ?? "").split(/\s+/)[0] ?? "");
   const [last, setLast] = useState(() => (email.from_name ?? "").split(/\s+/).slice(1).join(" "));
@@ -217,6 +221,29 @@ function LinkCard({
               Open lead
             </Link>
           </>
+        )}
+        {!p && !email.project_id && (info?.options?.length ?? 0) > 0 && (
+          <form
+            className="flex min-w-0 flex-wrap items-center gap-2 sm:col-span-2"
+            onSubmit={async (ev) => {
+              ev.preventDefault();
+              if (!pick) return;
+              setBusy(true);
+              setErr(await onLink(pick));
+              setBusy(false);
+            }}
+          >
+            <select value={pick} onChange={(ev) => setPick(ev.target.value)} aria-label="Project this email is about" className={`${input} min-w-0 flex-1`}>
+              <option value="">Which project is this about?</option>
+              {info!.options!.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {[o.project_type?.replaceAll("_", " "), o.site_city, o.stage?.replaceAll("_", " ")].filter(Boolean).join(" · ") || "Project"}
+                </option>
+              ))}
+            </select>
+            <button disabled={busy || !pick} className={`${ghost} !py-1 text-xs`}>{busy ? "Linking…" : "Link to project"}</button>
+            {err && <p className="w-full text-xs text-red-700">{err}</p>}
+          </form>
         )}
       </div>
     );
@@ -496,6 +523,14 @@ export function InboxView(props: Props) {
     router.refresh();
     return null;
   };
+  const doLinkProject = async (projectId: string) => {
+    if (!email) return null;
+    const r = await linkProject(email.id, projectId);
+    if (!r.ok) return r.error ?? "That didn't work. Please try again.";
+    if (r.links) setLinks((m) => ({ ...m, [email.id]: r.links! }));
+    router.refresh();
+    return null;
+  };
 
   const shown = rows.filter((r) => (statusOf[r.id] ?? r.status) === r.status || tab !== "reply");
   const sender = email ? (email.direction === "outbound" ? `To: ${email.to_addresses?.[0] ?? "recipient"}` : email.from_name || email.from_address) : "";
@@ -725,7 +760,7 @@ export function InboxView(props: Props) {
 
                 <div className="min-h-0 overflow-y-auto px-4 py-3">
                   <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-                    <LinkCard key={`${email.id}:${links[email.id]?.contact?.id ?? ""}`} email={email} info={links[email.id]} onCreate={doCreateContact} />
+                    <LinkCard key={`${email.id}:${links[email.id]?.contact?.id ?? ""}`} email={email} info={links[email.id]} onCreate={doCreateContact} onLink={doLinkProject} />
                     {notice && NOTICES[notice] && <p className="rounded-lg border border-gold/40 bg-gold/10 px-3.5 py-2 text-sm" role="status">{NOTICES[notice]}</p>}
 
                     {showSummary && (

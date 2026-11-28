@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { explicitProjectId } from "@/lib/inbox/links";
 import { companyIntro, getCompany } from "@/lib/company";
 import { conversationFromRecipients } from "@/lib/email/reply-to";
 import { analyzeEmail, triageEnabled } from "./analyze";
+import { situationFor } from "./situation";
 
 export type InboundEmail = {
   provider_message_id: string;
@@ -198,37 +198,15 @@ async function storeAttachments(db: SupabaseClient, emailId: string, files: Inbo
   }
 }
 
-// Facts from our own database that help the model. Only trusted data goes here, never email content.
-async function contextFor(db: SupabaseClient, contactId: string | null, projectId: string | null) {
-  if (!contactId) return null;
-  const { data: c } = await db.from("contacts").select("first_name, last_name").eq("id", contactId).single();
-  const lines = [`Known contact: ${c?.first_name ?? ""} ${c?.last_name ?? ""}`.trim()];
-  if (projectId) {
-    const { data: p } = await db
-      .from("projects")
-      .select("project_type, material_preference, square_footage, stage, lead_classification, estimates(price_min, price_max, status)")
-      .eq("id", projectId)
-      .single();
-    if (p) {
-      lines.push(`Project: ${[p.project_type, p.material_preference].filter(Boolean).join(", ")}${p.square_footage ? `, ${p.square_footage} sq ft` : ""}`);
-      lines.push(`Stage: ${p.stage}${p.lead_classification ? `; lead rating ${p.lead_classification}` : ""}`);
-      const est = ((p.estimates ?? []) as { price_min: number | null; price_max: number | null; status: string }[]).find(
-        (x) => x.status === "sent" && x.price_min !== null,
-      );
-      if (est) lines.push(`Estimate emailed to them: $${est.price_min} to $${est.price_max} (ballpark)`);
-    }
-  }
-  return lines.join("\n");
-}
-
-export async function analyzeStoredEmail(db: SupabaseClient, id: string) {
-  if (!triageEnabled()) return; // stored as "skipped"; summaries are off until an OpenAI key is set
+// Sorts one stored email. Returns the result, or null when sorting is off or failed.
+export async function analyzeStoredEmail(db: SupabaseClient, id: string): Promise<{ needs_reply: boolean; category: string } | null> {
+  if (!triageEnabled()) return null; // stored as "skipped"; summaries are off until an OpenAI key is set
   const { data: e } = await db
     .from("mail_messages")
     .select("id, from_address, from_name, subject, body_text, contact_id, project_id")
     .eq("id", id)
     .single();
-  if (!e) return;
+  if (!e) return null;
 
   try {
     const { triage, model } = await analyzeEmail({
@@ -236,7 +214,7 @@ export async function analyzeStoredEmail(db: SupabaseClient, id: string) {
       from: e.from_name ? `${e.from_name} <${e.from_address}>` : e.from_address,
       subject: e.subject,
       body: e.body_text,
-      context: await contextFor(db, e.contact_id, explicitProjectId(e)),
+      context: (await situationFor(db, e)).facts, // trusted facts only, never email content
     });
     await db
       .from("messages")
@@ -251,8 +229,10 @@ export async function analyzeStoredEmail(db: SupabaseClient, id: string) {
         analyzed_at: new Date().toISOString(),
       })
       .eq("id", id);
+    return { needs_reply: triage.needs_reply, category: triage.category };
   } catch (err) {
     console.error("[inbox] analysis failed:", err);
     await db.from("messages").update({ analysis_status: "failed" }).eq("id", id);
+    return null;
   }
 }
